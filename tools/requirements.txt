@@ -1,0 +1,5 @@
+pyserial>=3.5
+# Optional analysis & plotting packages (analyze.py falls back to stdlib if omitted):
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
