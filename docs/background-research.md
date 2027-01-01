@@ -299,7 +299,7 @@ Once we capture systematic sweeps from the real pendant, `tools/analyze.py` is b
 
 ## 8. Planned Tooling
 
-- **Interactive Pattern Visualizer**: Once the exact equations and mixing behavior for all 4 pendant control axes (**Speed**, **Stroke Length**, **Texture**, **Nature**) are pinned down from real captures, add a standalone interactive browser-based pattern visualizer to the repo featuring:
+- **Interactive Pattern Visualizer**: A mobile-friendly pre-capture hypothesis and assumptions lab is available at [`docs/waveform-lab.html`](waveform-lab.html) (standalone offline HTML) featuring a 6-step guided walkthrough starting from a Pure Stroke baseline (Speed 50%, Texture 0%), presets, mixing/shape/coupling variations, a 500 Hz FFT spectrum view, and the open data-collection questions. Once the exact equations and mixing behavior for all 4 pendant control axes (**Speed**, **Stroke Length**, **Texture**, **Nature**) are pinned down from real captures, calibrate that page to match the verified firmware equations and add:
   - Sliders matching the true ranges/curves of all 4 axes
   - Combined actuator position waveform alongside individual stroke and texture components
   - Analytic beat/interference envelope overlay (when `f_nature` is near `f_speed`)

@@ -7,6 +7,7 @@ See [`docs/background-research.md`](docs/background-research.md) for the compile
 ## Repository Layout
 
 - `docs/background-research.md` — Full protocol specs, SDK bug audit, community repos, and open RE questions.
+- `docs/waveform-lab.html` ([Live Page](https://diddywolf.github.io/nimblestroker_reveng/waveform-lab.html)) — Standalone, mobile-friendly pre-capture waveform & assumptions lab (6-step guided walkthrough, Pure Stroke default, presets, mixing/shape/coupling hypotheses, FFT spectrum view, and open data-collection questions).
 - `firmware/pendant-logger/` — PlatformIO ESP32 firmware:
   - **Core 1**: Immediate byte-by-byte transparent passthrough (`Pendant ↔ Actuator`) at 115200 baud with <100 µs latency and zero packet mutation.
   - **Core 0**: Non-blocking binary USB logger (921600 baud), encoder button marker trigger, and ring/status LED feedback.

@@ -1,0 +1,2190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d5bd6'/%3E%3Cpath d='M4 16 C8 6, 12 6, 16 16 S24 26, 28 16' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>NimbleStroker Pre-Capture Waveform &amp; Assumptions Lab</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      /* Raw light/dark tokens */
+      --bg-light: #f6f7f9;
+      --bg-dark: #0f1115;
+      --surface-light: #ffffff;
+      --surface-dark: #161920;
+      --surface-alt-light: #eef1f5;
+      --surface-alt-dark: #1e222b;
+      --border-light: #d3d9e2;
+      --border-dark: #2c3340;
+      --fg-light: #161a22;
+      --fg-dark: #e6e9ef;
+      --muted-light: #4e596b;
+      --muted-dark: #9aa4b2;
+
+      --accent-light: #1d5bd6;
+      --accent-dark: #6ca0ff;
+      --accent-contrast-light: #ffffff;
+      --accent-contrast-dark: #0b1220;
+
+      /* Chart palette */
+      --c-sum-light: #1d5bd6;
+      --c-sum-dark: #60a5fa;
+      --c-env-light: #b45309;
+      --c-env-dark: #fbbf24;
+      --c-prim-light: #047857;
+      --c-prim-dark: #34d399;
+      --c-sec-light: #7c3aed;
+      --c-sec-dark: #a78bfa;
+      --c-clip-light: #dc2626;
+      --c-clip-dark: #f87171;
+      --c-grid-light: #dde2ea;
+      --c-grid-dark: #28303d;
+
+      /* Status badge palette */
+      --badge-known-bg-light: #e6f4ea;
+      --badge-known-bg-dark: #132a1e;
+      --badge-known-fg-light: #135e31;
+      --badge-known-fg-dark: #6ee7a8;
+
+      --badge-partial-bg-light: #e8f0fe;
+      --badge-partial-bg-dark: #16243d;
+      --badge-partial-fg-light: #1a4bb0;
+      --badge-partial-fg-dark: #93bbfd;
+
+      --badge-comm-bg-light: #fef3c7;
+      --badge-comm-bg-dark: #30240f;
+      --badge-comm-fg-light: #8a4b08;
+      --badge-comm-fg-dark: #fcd34d;
+
+      --badge-assumed-bg-light: #fde8e8;
+      --badge-assumed-bg-dark: #321619;
+      --badge-assumed-fg-light: #9b1c1c;
+      --badge-assumed-fg-dark: #fca5a5;
+
+      /* Default (light) fallbacks */
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --border: var(--border-light);
+      --fg: var(--fg-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-contrast: var(--accent-contrast-light);
+      --c-sum: var(--c-sum-light);
+      --c-env: var(--c-env-light);
+      --c-prim: var(--c-prim-light);
+      --c-sec: var(--c-sec-light);
+      --c-clip: var(--c-clip-light);
+      --c-grid: var(--c-grid-light);
+      --badge-known-bg: var(--badge-known-bg-light);
+      --badge-known-fg: var(--badge-known-fg-light);
+      --badge-partial-bg: var(--badge-partial-bg-light);
+      --badge-partial-fg: var(--badge-partial-fg-light);
+      --badge-comm-bg: var(--badge-comm-bg-light);
+      --badge-comm-fg: var(--badge-comm-fg-light);
+      --badge-assumed-bg: var(--badge-assumed-bg-light);
+      --badge-assumed-fg: var(--badge-assumed-fg-light);
+
+      --scrollbar-track: #e8ecf1;
+      --scrollbar-thumb: #7b8494;
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --border: var(--border-dark);
+        --fg: var(--fg-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --accent-contrast: var(--accent-contrast-dark);
+        --c-sum: var(--c-sum-dark);
+        --c-env: var(--c-env-dark);
+        --c-prim: var(--c-prim-dark);
+        --c-sec: var(--c-sec-dark);
+        --c-clip: var(--c-clip-dark);
+        --c-grid: var(--c-grid-dark);
+        --badge-known-bg: var(--badge-known-bg-dark);
+        --badge-known-fg: var(--badge-known-fg-dark);
+        --badge-partial-bg: var(--badge-partial-bg-dark);
+        --badge-partial-fg: var(--badge-partial-fg-dark);
+        --badge-comm-bg: var(--badge-comm-bg-dark);
+        --badge-comm-fg: var(--badge-comm-fg-dark);
+        --badge-assumed-bg: var(--badge-assumed-bg-dark);
+        --badge-assumed-fg: var(--badge-assumed-fg-dark);
+        --scrollbar-track: #181b22;
+        --scrollbar-thumb: #687282;
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --fg: light-dark(var(--fg-light), var(--fg-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+        --c-sum: light-dark(var(--c-sum-light), var(--c-sum-dark));
+        --c-env: light-dark(var(--c-env-light), var(--c-env-dark));
+        --c-prim: light-dark(var(--c-prim-light), var(--c-prim-dark));
+        --c-sec: light-dark(var(--c-sec-light), var(--c-sec-dark));
+        --c-clip: light-dark(var(--c-clip-light), var(--c-clip-dark));
+        --c-grid: light-dark(var(--c-grid-light), var(--c-grid-dark));
+        --badge-known-bg: light-dark(var(--badge-known-bg-light), var(--badge-known-bg-dark));
+        --badge-known-fg: light-dark(var(--badge-known-fg-light), var(--badge-known-fg-dark));
+        --badge-partial-bg: light-dark(var(--badge-partial-bg-light), var(--badge-partial-bg-dark));
+        --badge-partial-fg: light-dark(var(--badge-partial-fg-light), var(--badge-partial-fg-dark));
+        --badge-comm-bg: light-dark(var(--badge-comm-bg-light), var(--badge-comm-bg-dark));
+        --badge-comm-fg: light-dark(var(--badge-comm-fg-light), var(--badge-comm-fg-dark));
+        --badge-assumed-bg: light-dark(var(--badge-assumed-bg-light), var(--badge-assumed-bg-dark));
+        --badge-assumed-fg: light-dark(var(--badge-assumed-fg-light), var(--badge-assumed-fg-dark));
+        --scrollbar-track: light-dark(#e8ecf1, #181b22);
+        --scrollbar-thumb: light-dark(#7b8494, #687282);
+      }
+    }
+
+    :root {
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+      accent-color: var(--accent);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      ::-webkit-scrollbar { width: 12px; height: 12px; }
+      ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+      ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 2px;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    code, pre, .mono { font-family: var(--mono); }
+
+    code {
+      font-size: 0.9em;
+      background: var(--surface-alt);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3.5rem;
+    }
+
+    /* Header */
+    header { margin-bottom: 1.4rem; }
+
+    .eyebrow {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    h1 {
+      font-size: clamp(1.45rem, 2.8vw, 2.05rem);
+      line-height: 1.2;
+      margin: 0 0 0.6rem;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      color: var(--muted);
+      margin: 0 0 1rem;
+      max-width: 78ch;
+    }
+
+    .banner {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      align-items: baseline;
+      background: var(--badge-comm-bg);
+      color: var(--badge-comm-fg);
+      border: 1px solid color-mix(in srgb, var(--badge-comm-fg) 25%, transparent);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    .banner strong { font-weight: 700; }
+
+    .epistemic-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.7rem;
+      margin-top: 0.95rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.9rem;
+      min-width: 0;
+    }
+
+    .stat-card .label {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .stat-card .value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 0.15rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-card .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    /* Sections */
+    section { margin-top: 2.1rem; }
+
+    h2 {
+      font-size: 1.28rem;
+      margin: 0 0 0.45rem;
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      margin: 0 0 0.3rem;
+    }
+
+    .section-intro {
+      color: var(--muted);
+      margin: 0 0 0.95rem;
+      max-width: 80ch;
+    }
+
+    /* Lab Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.15rem;
+      min-width: 0;
+    }
+
+    /* Guided Walkthrough Stepper */
+    .walkthrough {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem 1rem;
+      margin-bottom: 1rem;
+      min-width: 0;
+    }
+
+    .wt-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .wt-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .wt-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 0.25rem;
+    }
+
+    button.wt-pill {
+      appearance: none;
+      min-width: 2rem;
+      height: 2rem;
+      padding: 0 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.wt-pill:hover { border-color: var(--accent); }
+
+    button.wt-pill[aria-current="step"] {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+    }
+
+    .wt-nav {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    button.wt-btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.38rem 0.8rem;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.wt-btn:hover:not(:disabled) { border-color: var(--accent); }
+
+    button.wt-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .wt-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin: 0 0 0.3rem;
+      color: var(--fg);
+    }
+
+    .wt-body {
+      font-size: 0.89rem;
+      color: var(--fg);
+      margin: 0 0 0.6rem;
+      max-width: 82ch;
+    }
+
+    .wt-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .wt-tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.65rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    .wt-tag strong {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--fg);
+      margin-bottom: 0.15rem;
+    }
+
+    /* Plots */
+    .plot-wrap {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .plot-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.3rem 0.75rem;
+      margin-bottom: 0.25rem;
+      font-size: 0.82rem;
+    }
+
+    .plot-title { font-weight: 600; color: var(--fg); }
+    .plot-sub { color: var(--muted); font-size: 0.77rem; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      touch-action: pan-y;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+
+    #timePlot { height: 280px; }
+    #fftPlot { height: 185px; }
+
+    .fft-section { margin-top: 0.85rem; }
+    .fft-section[hidden] { display: none; }
+
+    .telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1.15rem;
+      margin-top: 0.8rem;
+      padding: 0.68rem 0.85rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      font-variant-numeric: tabular-nums;
+      align-items: center;
+      justify-content: space-between;
+      overflow-wrap: anywhere;
+    }
+
+    .formula-box { font-weight: 600; color: var(--fg); }
+
+    .metrics-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.85rem;
+      color: var(--muted);
+    }
+
+    .metrics-row strong { color: var(--fg); }
+    .metrics-row .warn { color: var(--c-clip); font-weight: 700; }
+
+    /* Presets */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding: 0.95rem 0 0.85rem;
+      margin-top: 0.95rem;
+      border-top: 1px solid var(--border);
+      align-items: center;
+    }
+
+    .presets-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-right: 0.2rem;
+    }
+
+    button.preset {
+      appearance: none;
+      background: var(--surface-alt);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.36rem 0.8rem;
+      font-size: 0.82rem;
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    button.preset:hover { border-color: var(--accent); }
+
+    button.preset[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+    }
+
+    /* Controls grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem 1.25rem;
+      margin-top: 0.35rem;
+      margin-bottom: 0.95rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .control-head label { font-weight: 600; color: var(--fg); }
+
+    .control-val {
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    /* Native accessible range slider with cross-browser styling */
+    input[type="range"] {
+      --slider-track-size: 0.4rem;
+      --slider-thumb-size: 1.15rem;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: var(--border);
+      --slider-fill-color: var(--accent);
+      --slider-thumb-color: var(--accent);
+      --slider-direction: to right;
+      --attr-min: 0;
+      --attr-max: 100;
+      --control-value: 50;
+      --slider-progress: calc(
+        progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+      );
+
+      appearance: none;
+      inline-size: 100%;
+      block-size: 2.5rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    @supports not (opacity: progress(1, 0, 100)) {
+      input[type="range"] {
+        --slider-progress: calc(
+          (var(--control-value) - var(--attr-min)) /
+          (var(--attr-max) - var(--attr-min)) * 100%
+        );
+      }
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(
+        var(--slider-direction),
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border: 2px solid var(--surface);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    input[type="range"]::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+
+    input[type="range"]::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 2px solid var(--surface);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .model-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.75rem;
+      padding: 0.85rem;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      margin-bottom: 0.8rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    select {
+      font-family: inherit;
+      font-size: 0.88rem;
+      color: var(--fg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.44rem 0.55rem;
+      width: 100%;
+      min-height: 2.35rem;
+    }
+
+    .overlays-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 1.15rem;
+      align-items: center;
+      font-size: 0.84rem;
+    }
+
+    .overlays-bar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      color: var(--fg);
+      min-height: 1.9rem;
+    }
+
+    .overlays-bar input[type="checkbox"] {
+      width: 1.05rem;
+      height: 1.05rem;
+      margin: 0;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      vertical-align: middle;
+    }
+
+    .swatch.dashed {
+      height: 0;
+      border-top: 2px dashed;
+    }
+
+    /* Tables (desktop) */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.68rem 0.82rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge.known { background: var(--badge-known-bg); color: var(--badge-known-fg); }
+    .badge.partial { background: var(--badge-partial-bg); color: var(--badge-partial-fg); }
+    .badge.community { background: var(--badge-comm-bg); color: var(--badge-comm-fg); }
+    .badge.assumed { background: var(--badge-assumed-bg); color: var(--badge-assumed-fg); }
+
+    /* Cards grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.95rem 1.05rem;
+      min-width: 0;
+    }
+
+    .card p {
+      margin: 0.3rem 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .card .sig {
+      margin-top: 0.55rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--fg);
+    }
+
+    .card ul {
+      margin: 0.4rem 0 0;
+      padding-left: 1.15rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .card li { margin-bottom: 0.25rem; }
+
+    footer {
+      margin-top: 2.3rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    /* Touch target enhancements */
+    @media (pointer: coarse) {
+      input[type="range"] {
+        --slider-thumb-size: 1.4rem;
+        --slider-track-size: 0.46rem;
+      }
+      button.wt-btn,
+      button.wt-pill,
+      button.preset,
+      select {
+        min-height: 44px;
+      }
+      button.wt-pill {
+        min-width: 40px;
+      }
+      .overlays-bar label {
+        min-height: 36px;
+      }
+    }
+
+    /* Mobile layout & stacked responsive tables */
+    @media (max-width: 720px) {
+      .container { padding: 1rem 0.85rem 2.5rem; }
+      .panel { padding: 0.85rem; }
+      .walkthrough { padding: 0.78rem; }
+      #timePlot { height: 225px; }
+      #fftPlot { height: 165px; }
+
+      .wt-top {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .wt-nav {
+        justify-content: space-between;
+      }
+      .wt-nav button.wt-btn {
+        flex: 1;
+        min-height: 44px;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+        gap: 0.55rem;
+      }
+      .model-bar {
+        grid-template-columns: 1fr;
+        padding: 0.75rem;
+      }
+
+      /* Stacked card tables */
+      .table-wrap {
+        background: transparent;
+        border: 0;
+        overflow-x: visible;
+      }
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      tbody tr {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        margin-bottom: 0.75rem;
+        padding: 0.35rem 0;
+      }
+      tbody td {
+        border-bottom: 1px solid var(--border);
+        padding: 0.48rem 0.8rem;
+        display: block;
+      }
+      tbody td:last-child { border-bottom: 0; }
+      tbody td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.18rem;
+        font-size: 0.71rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">nimblestroker_reveng &middot; Pre-Capture Hypothesis Lab</div>
+      <h1>Pre-Capture Waveform &amp; Assumptions Lab</h1>
+      <p class="lead">
+        A guided, interactive breakdown of how the stock NimbleStroker pendant <em>might</em> synthesize motion
+        commands before any real serial captures are recorded. Step through each hypothesis in order, inspect its
+        time-domain and FFT signatures, and see exactly which data-collection steps will confirm or rule it out.
+      </p>
+      <div class="banner" role="note">
+        <strong>Pre-Capture Status:</strong>
+        <span>
+          No stock pendant captures exist in this repo yet. The wire frame format (500 Hz, 7 bytes,
+          <code>&plusmn;1000</code> sign-magnitude position) and Quick Start Guide text are known; all waveform
+          equations, mixing laws, frequency bounds, and scaling constants in this lab are testable hypotheses to be
+          verified against <code>tools/capture.py --guided</code> recordings.
+        </span>
+      </div>
+      <div class="epistemic-bar">
+        <div class="stat-card">
+          <div class="label">Known Facts</div>
+          <div class="value">Protocol &amp; Controls</div>
+          <div class="sub">7-byte 500 Hz frame, <code>&plusmn;1000</code> range, 4 axes + QSG text</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Community Conventions</div>
+          <div class="value"><code>&plusmn;750</code> &amp; 9–20 Hz</div>
+          <div class="sub"><code>mnh86</code> &amp; <code>OlekTk</code> dual-sine approximations</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Key Unknowns</div>
+          <div class="value">Shape, Mix &amp; Coupling</div>
+          <div class="sub">6 core assumptions explored in the walkthrough below</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Open Questions</div>
+          <div class="value">7 Core + 2 Beat Tests</div>
+          <div class="sub">Mapped to <code>--guided</code> steps <code>01</code>–<code>15</code></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Guided Walkthrough + Interactive Lab -->
+    <section aria-labelledby="lab-heading">
+      <h2 id="lab-heading">Guided Walkthrough &amp; Interactive Lab</h2>
+      <p class="section-intro">
+        Use <strong>Next</strong> / <strong>Previous</strong> or tap steps <code>1</code>–<code>6</code> to walk
+        from the simplest baseline up through hypothesized interference patterns and alternative mechanisms. Adjust
+        any slider or dropdown at any time to experiment freely.
+      </p>
+
+      <div class="panel">
+        <!-- Guided Stepper -->
+        <div class="walkthrough" aria-label="Guided hypothesis walkthrough">
+          <div class="wt-top">
+            <div class="wt-pills" role="group" aria-label="Walkthrough steps">
+              <span class="wt-label">Step</span>
+              <button type="button" class="wt-pill" data-step="0" aria-current="step">1</button>
+              <button type="button" class="wt-pill" data-step="1">2</button>
+              <button type="button" class="wt-pill" data-step="2">3</button>
+              <button type="button" class="wt-pill" data-step="3">4</button>
+              <button type="button" class="wt-pill" data-step="4">5</button>
+              <button type="button" class="wt-pill" data-step="5">6</button>
+            </div>
+            <div class="wt-nav">
+              <button type="button" class="wt-btn" id="wtPrev">&larr; Previous</button>
+              <button type="button" class="wt-btn" id="wtNext">Next &rarr;</button>
+            </div>
+          </div>
+          <h3 class="wt-title" id="wtTitle"></h3>
+          <p class="wt-body" id="wtBody"></p>
+          <div class="wt-meta">
+            <div class="wt-tag"><strong>What Is Known</strong><span id="wtKnown"></span></div>
+            <div class="wt-tag"><strong>What Is Assumed</strong><span id="wtAssumed"></span></div>
+            <div class="wt-tag"><strong>What To Look For</strong><span id="wtWatch"></span></div>
+          </div>
+        </div>
+
+        <!-- Time-domain Canvas -->
+        <div class="plot-wrap">
+          <div class="plot-title-row">
+            <span class="plot-title">Time-Domain Position Command <code>y(t)</code></span>
+            <span class="plot-sub" id="timeSubtitle">Continuous view &middot; &plusmn;1000 wire range</span>
+          </div>
+          <canvas id="timePlot" aria-label="Simulated actuator position command over time"></canvas>
+        </div>
+
+        <!-- Frequency-domain Canvas -->
+        <div class="fft-section" id="fftSection">
+          <div class="plot-title-row">
+            <span class="plot-title">FFT Magnitude Spectrum (0–22 Hz)</span>
+            <span class="plot-sub">4096-pt Hann FFT at 500 Hz (0.12 Hz bins)</span>
+          </div>
+          <canvas id="fftPlot" aria-label="Frequency spectrum of the simulated waveform"></canvas>
+        </div>
+
+        <!-- Telemetry -->
+        <div class="telemetry" aria-live="polite">
+          <div class="formula-box" id="formulaOut"></div>
+          <div class="metrics-row" id="metricsOut"></div>
+        </div>
+
+        <!-- Presets -->
+        <div class="presets" role="group" aria-label="Waveform presets">
+          <span class="presets-label">Presets</span>
+          <button type="button" class="preset" data-preset="pure_stroke" aria-pressed="true">Pure Stroke (Default)</button>
+          <button type="button" class="preset" data-preset="tri_stroke" aria-pressed="false">Triangle Stroke</button>
+          <button type="button" class="preset" data-preset="high_vibe" aria-pressed="false">High-Nature Vibe</button>
+          <button type="button" class="preset" data-preset="low_beat" aria-pressed="false">Low-Nature Beat</button>
+          <button type="button" class="preset" data-preset="deep_tease" aria-pressed="false">Deep Slow Tease</button>
+          <button type="button" class="preset" data-preset="tex_100_clip" aria-pressed="false">100% Texture Clip</button>
+          <button type="button" class="preset" data-preset="am_env" aria-pressed="false">AM Envelope</button>
+        </div>
+
+        <!-- 4 Pendant Axes -->
+        <div class="controls-grid">
+          <div class="control-group">
+            <div class="control-head">
+              <label for="speedSlider">Speed (<code>f1</code>)</label>
+              <span class="control-val" id="speedVal">2.00 Hz (50%)</span>
+            </div>
+            <input id="speedSlider" type="range" min="0.50" max="3.50" step="0.05" value="2.00">
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="strokeSlider">Stroke Length (<code>S</code>)</label>
+              <span class="control-val" id="strokeVal">500 (50%)</span>
+            </div>
+            <input id="strokeSlider" type="range" min="0" max="1000" step="10" value="500">
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="texSlider">Texture (<code>tex</code>)</label>
+              <span class="control-val" id="texVal">0%</span>
+            </div>
+            <input id="texSlider" type="range" min="0" max="100" step="5" value="0">
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="natureSlider" id="natureLabel">Nature (<code>f2</code>)</label>
+              <span class="control-val" id="natureVal">2.15 Hz</span>
+            </div>
+            <input id="natureSlider" type="range" min="0.10" max="20.00" step="0.05" value="2.15">
+          </div>
+        </div>
+
+        <!-- Hypothesis variation dropdowns -->
+        <div class="model-bar">
+          <div class="field">
+            <label for="mixSelect">Mixing Law</label>
+            <select id="mixSelect">
+              <option value="crossfade" selected>Linear Crossfade</option>
+              <option value="additive_clip">Additive + Hard Clip</option>
+              <option value="additive_headroom">Additive + Headroom Scale</option>
+              <option value="additive_small_tex">Community Small Texture</option>
+              <option value="am_mod">AM Envelope Modulation</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="shapeSelect">Primary Waveform Shape</label>
+            <select id="shapeSelect">
+              <option value="sine" selected>Pure Sine</option>
+              <option value="triangle">Triangle Wave</option>
+              <option value="trapezoid">Rounded Trapezoid</option>
+              <option value="asymmetric">Asymmetric In/Out</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="couplingSelect">Nature Coupling</label>
+            <select id="couplingSelect">
+              <option value="absolute" selected>Absolute Hz</option>
+              <option value="ratio">Speed-Relative Ratio (&times;)</option>
+              <option value="offset">Speed-Relative Offset (+Hz)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="ceilingSelect">Position Ceiling</label>
+            <select id="ceilingSelect">
+              <option value="1000" selected>&plusmn;1000 (full 10-bit wire range)</option>
+              <option value="750">&plusmn;750 (mnh86 convention)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="windowSelect">Window Duration</label>
+            <select id="windowSelect">
+              <option value="4" selected>4 seconds</option>
+              <option value="10">10 seconds</option>
+              <option value="20">20 seconds</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Overlay toggles -->
+        <div class="overlays-bar" role="group" aria-label="Plot overlays">
+          <label>
+            <input type="checkbox" id="chkPrimary" checked>
+            <span class="swatch" style="background: var(--c-prim);"></span>
+            <span>Primary Stroke</span>
+          </label>
+          <label>
+            <input type="checkbox" id="chkSecondary">
+            <span class="swatch" style="background: var(--c-sec);"></span>
+            <span>Secondary Texture</span>
+          </label>
+          <label>
+            <input type="checkbox" id="chkEnvelope" checked>
+            <span class="swatch dashed" style="border-color: var(--c-env);"></span>
+            <span>Beat / AM Envelope</span>
+          </label>
+          <label>
+            <input type="checkbox" id="chkQuant">
+            <span>500 Hz Integer Quantization</span>
+          </label>
+          <label>
+            <input type="checkbox" id="chkFft" checked>
+            <span>FFT Spectrum</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Known Facts vs Pre-Capture Assumptions -->
+    <section aria-labelledby="audit-heading">
+      <h2 id="audit-heading">Known Facts vs. Pre-Capture Assumptions</h2>
+      <p class="section-intro">
+        Every parameter and modeling choice in this lab is classified below by what actually backs it today
+        and what remains unverified until real pendant telemetry is captured.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model Choice</th>
+              <th>Lab Assumption / Range</th>
+              <th>Basis</th>
+              <th>What Actually Backs It</th>
+              <th>What Remains Unverified</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Model Choice">Wire cadence &amp; packet encoding</td>
+              <td data-label="Lab Assumption / Range">500 Hz (2 ms), 10-bit sign-magnitude integer</td>
+              <td data-label="Basis"><span class="badge known">Known</span></td>
+              <td data-label="What Actually Backs It">Documented in <code>ExploratoryDevices/NimbleConModule</code> SDK and confirmed by <code>OlekTk/NimbleStroker</code> (115200 baud 8N1, 7-byte packets).</td>
+              <td data-label="What Remains Unverified">Whether the pendant updates its waveform generator every 2 ms or holds samples from a slower loop (e.g. 50–100 Hz).</td>
+            </tr>
+            <tr>
+              <td data-label="Model Choice">Two-component signal ("Texture" + stroking)</td>
+              <td data-label="Lab Assumption / Range"><code>y = y1 + y2</code></td>
+              <td data-label="Basis"><span class="badge partial">Partially Backed</span></td>
+              <td data-label="What Actually Backs It">Quick Start Guide defines <em>Texture</em> as "the additional stimulation combined with the stroking motion" and <em>Nature</em> as "the frequency of the texture".</td>
+              <td data-label="What Remains Unverified">Linear summation is not yet proven over AM, FM, or burst modulation.</td>
+            </tr>
+            <tr>
+              <td data-label="Model Choice">Low-Nature fade-in / fade-out interference</td>
+              <td data-label="Lab Assumption / Range"><code>f1</code> close to <code>f2</code>, <code>tex &approx; 50%</code></td>
+              <td data-label="Basis"><span class="badge partial">Partially Backed</span></td>
+              <td data-label="What Actually Backs It">Quick Start Guide states: "Turning nature almost all the way down with the texture set to about half will cause an interference pattern. The stroking motion will fade in and out."</td>
+              <td data-label="What Remains Unverified">Exact frequencies, beat period, and whether the fade is passive two-sine beating or an explicit envelope.</td>
+            </tr>
+            <tr>
+              <td data-label="Model Choice">Mixing law</td>
+              <td data-label="Lab Assumption / Range">Crossfade, additive clip, headroom scale, small overlay, or AM</td>
+              <td data-label="Basis"><span class="badge assumed">Assumed</span></td>
+              <td data-label="What Actually Backs It">Linear crossfade guarantees equal amplitudes at <code>tex = 50%</code> without clipping; the other modes represent plausible firmware implementations.</td>
+              <td data-label="What Remains Unverified">Whether primary stroke amplitude shrinks, stays constant and clips, or gets scaled down as Texture increases.</td>
+            </tr>
+            <tr>
+              <td data-label="Model Choice">Primary &amp; secondary waveform shapes</td>
+              <td data-label="Lab Assumption / Range">Pure sine (plus triangle, trapezoid, asymmetric options)</td>
+              <td data-label="Basis"><span class="badge assumed">Assumed</span></td>
+              <td data-label="What Actually Backs It">Pure sines match community repos (<code>OlekTk/sequencer.py</code>, <code>mnh86/NimbleAutoRoutines</code>) and yield clean analytic envelopes.</td>
+              <td data-label="What Remains Unverified">Stock pendant could use triangle, rounded trapezoid, lookup table, or asymmetric in/out stroke profiles.</td>
+            </tr>
+            <tr>
+              <td data-label="Model Choice">Amplitude ceiling</td>
+              <td data-label="Lab Assumption / Range"><code>&plusmn;1000</code> wire max (toggleable to <code>&plusmn;750</code>)</td>
+              <td data-label="Basis"><span class="badge community">Community Conv.</span></td>
+              <td data-label="What Actually Backs It">The 10-bit sign-magnitude wire format spans <code>-1000..1000</code>; <code>mnh86/NimbleTCodeSerial</code> sets <code>ACTUATOR_MAX_POS = 750</code>.</td>
+              <td data-label="What Remains Unverified">Whether the stock pendant uses the full <code>&plusmn;1000</code> range or clamps to a lower mechanical limit.</td>
+            </tr>
+            <tr>
+              <td data-label="Model Choice">Speed &amp; Nature frequency ranges</td>
+              <td data-label="Lab Assumption / Range">Speed <code>0.50–3.50 Hz</code>, Nature <code>0.10–20.00 Hz</code></td>
+              <td data-label="Basis"><span class="badge assumed">Assumed</span></td>
+              <td data-label="What Actually Backs It"><code>mnh86/NimbleTCodeSerial</code> uses <code>VIBRATION_MAX_SPEED = 20 Hz</code>; community firmwares place texture roughly at 9–20 Hz.</td>
+              <td data-label="What Remains Unverified">True min/max Hz of both axes and whether wheel detents map linearly, exponentially, or in discrete steps.</td>
+            </tr>
+            <tr>
+              <td data-label="Model Choice">Nature coupling to Speed</td>
+              <td data-label="Lab Assumption / Range">Absolute Hz (plus ratio &amp; offset options)</td>
+              <td data-label="Basis"><span class="badge assumed">Assumed</span></td>
+              <td data-label="What Actually Backs It">QSG calls Nature "the frequency of the texture" without referencing Speed, so independent Hz is the simplest baseline.</td>
+              <td data-label="What Remains Unverified">Whether <code>f2</code> tracks a ratio (<code>k &middot; f1</code>) or offset (<code>f1 + &Delta;f</code>) so interference persists across Speed changes.</td>
+            </tr>
+            <tr>
+              <td data-label="Model Choice">Analytic beat envelope</td>
+              <td data-label="Lab Assumption / Range"><code>&radic;(A1&sup2;+A2&sup2;+2A1A2cos(2&pi;&Delta;ft))</code></td>
+              <td data-label="Basis"><span class="badge known">Exact Math (if 2 sines)</span></td>
+              <td data-label="What Actually Backs It">Closed-form trigonometric identity for the linear sum of two unclipped sinusoids.</td>
+              <td data-label="What Remains Unverified">Only exact when both oscillators are pure sinusoids summed linearly without clipping.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Hypothesized Variations -->
+    <section aria-labelledby="vars-heading">
+      <h2 id="vars-heading">Hypothesized Variations &amp; FFT Signatures</h2>
+      <p class="section-intro">
+        Each alternative hypothesis leaves a clear fingerprint in either the time-domain waveform or the FFT
+        spectrum that <code>tools/analyze.py</code> is built to detect.
+      </p>
+
+      <div class="cards-grid">
+        <article class="card">
+          <h3>1. Mixing Law</h3>
+          <p>How does Texture balance against the primary stroke inside one position stream?</p>
+          <ul>
+            <li><strong>Linear Crossfade:</strong> Primary vanishes at <code>tex = 100%</code>.</li>
+            <li><strong>Additive + Hard Clip:</strong> Full primary; peaks flat-top past <code>&plusmn;MAX</code>.</li>
+            <li><strong>Additive + Headroom Scale:</strong> Scales total by <code>1 / (1 + tex)</code>.</li>
+            <li><strong>Community Small Texture:</strong> Caps secondary at <code>0.25 &times; MAX</code>.</li>
+            <li><strong>AM Modulation:</strong> Multiplies primary by a low-frequency envelope.</li>
+          </ul>
+          <div class="sig"><strong>FFT check:</strong> Two clean peaks (additive) vs. intermod/harmonics (clipping) vs. carrier + <code>f1 &plusmn; f2</code> sidebands (AM).</div>
+        </article>
+
+        <article class="card">
+          <h3>2. Primary Waveform Shape</h3>
+          <p>Does the pendant output a sinusoid, or a different periodic motion curve?</p>
+          <ul>
+            <li><strong>Pure Sine:</strong> Smooth turnaround, single spectral peak.</li>
+            <li><strong>Triangle:</strong> Constant velocity, sharp reversals.</li>
+            <li><strong>Rounded Trapezoid:</strong> Flat dwell near stroke limits.</li>
+            <li><strong>Asymmetric In/Out:</strong> Faster forward stroke than return.</li>
+          </ul>
+          <div class="sig"><strong>FFT check:</strong> Triangle/trapezoid produce odd harmonics (<code>3f1, 5f1</code>); asymmetric adds even harmonics (<code>2f1, 4f1</code>).</div>
+        </article>
+
+        <article class="card">
+          <h3>3. Nature Frequency Coupling</h3>
+          <p>Is Nature a fixed Hz control or mathematically tied to Speed?</p>
+          <ul>
+            <li><strong>Absolute Hz:</strong> Changing Speed alters <code>|f2 - f1|</code> directly.</li>
+            <li><strong>Ratio (<code>f2 = k &middot; f1</code>):</strong> Beat period scales inversely with Speed.</li>
+            <li><strong>Offset (<code>f2 = f1 + &Delta;f</code>):</strong> Beat cycle stays constant across Speed.</li>
+          </ul>
+          <div class="sig"><strong>Capture check:</strong> Guided steps <code>13</code> (Speed 50%) and <code>14</code> (Speed 75–80%) distinguish these cleanly.</div>
+        </article>
+
+        <article class="card">
+          <h3>4. Ceiling &amp; Quantization</h3>
+          <p>Packets carry signed integers up to <code>&plusmn;1000</code> every <code>2 ms</code>.</p>
+          <ul>
+            <li><strong><code>&plusmn;1000</code> vs. <code>&plusmn;750</code>:</strong> Wire max vs. community T-Code cap.</li>
+            <li><strong>500 Hz Quantization:</strong> Toggle in the lab to preview discrete 2 ms steps.</li>
+          </ul>
+          <div class="sig"><strong>Capture check:</strong> Step <code>10_stroke_max</code> measures true limits; timestamps reveal update rate vs. frame rate.</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Open Questions -->
+    <section aria-labelledby="questions-heading">
+      <h2 id="questions-heading">Open Questions to Answer From Data Collection</h2>
+      <p class="section-intro">
+        The guided sweep in <code>tools/capture.py --guided</code> maps directly to the 7 core reverse-engineering
+        questions in <code>docs/background-research.md</code> plus the 2 interference disambiguation tests.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Open Question</th>
+              <th>Guided Capture Step(s)</th>
+              <th>What to Measure in <code>analyze.py</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="#">1</td>
+              <td data-label="Open Question"><strong>Base waveform shape</strong> &mdash; Sine, triangle, rounded trapezoid, or asymmetric in/out?</td>
+              <td data-label="Guided Capture Step(s)"><code>06_speed_min</code>, <code>07_speed_50</code>, <code>08_speed_max</code></td>
+              <td data-label="What to Measure in analyze.py">Harmonic ratios (<code>2f1, 3f1, 5f1</code>) and crest factor at <code>Texture = 0%</code>.</td>
+            </tr>
+            <tr>
+              <td data-label="#">2</td>
+              <td data-label="Open Question"><strong>Speed &amp; Stroke mapping</strong> &mdash; True min/max Hz, ceiling (<code>&plusmn;750</code> vs <code>&plusmn;1000</code>), and wheel curve?</td>
+              <td data-label="Guided Capture Step(s)"><code>06_speed_min</code>–<code>10_stroke_max</code></td>
+              <td data-label="What to Measure in analyze.py">Fundamental peak Hz and min/max <code>pos</code> bounds across settings.</td>
+            </tr>
+            <tr>
+              <td data-label="#">3</td>
+              <td data-label="Open Question"><strong>Active Texture / Nature structure</strong> &mdash; Frequencies, amplitudes, envelopes, or AM/FM/bursts?</td>
+              <td data-label="Guided Capture Step(s)"><code>11_texture_50_nature_high</code>, <code>12</code>, <code>13</code>, <code>14</code></td>
+              <td data-label="What to Measure in analyze.py">Secondary peaks, sidebands (<code>f1 &plusmn; f2</code>), harmonics, and amplitude vs. Texture %.</td>
+            </tr>
+            <tr>
+              <td data-label="#">4</td>
+              <td data-label="Open Question"><strong>Crossfade vs. additive mixing</strong> &mdash; Does primary stroke shrink as Texture rises, or clip?</td>
+              <td data-label="Guided Capture Step(s)"><code>07_speed_50</code>, <code>11_texture_50_nature_high</code>, <code>12_texture_100_nature_high</code></td>
+              <td data-label="What to Measure in analyze.py">Amplitude at <code>f1</code> across <code>Texture = 0%, 50%, 100%</code> and flat-top clipping near <code>&plusmn;MAX</code>.</td>
+            </tr>
+            <tr>
+              <td data-label="#">5</td>
+              <td data-label="Open Question"><strong>Absolute vs. speed-relative Nature</strong> &mdash; Is <code>f2</code> independent Hz or coupled to Speed?</td>
+              <td data-label="Guided Capture Step(s)"><code>13_texture_50_nature_low_spd50</code>, <code>14_texture_50_nature_low_spd80</code></td>
+              <td data-label="What to Measure in analyze.py">Compare <code>f2</code>, <code>f2 / f1</code>, and <code>|f2 - f1|</code> at ~50% vs. ~75–80% Speed.</td>
+            </tr>
+            <tr>
+              <td data-label="#">6</td>
+              <td data-label="Open Question"><strong>Force command</strong> &mdash; Is <code>forceCommand</code> always pegged at <code>1023</code>?</td>
+              <td data-label="Guided Capture Step(s)"><code>01_stopped_idle</code> through <code>15_stop_shutdown</code></td>
+              <td data-label="What to Measure in analyze.py">Min/max/histogram of P2A <code>force</code> across idle, active, valves, pause, and stop.</td>
+            </tr>
+            <tr>
+              <td data-label="#">7</td>
+              <td data-label="Open Question"><strong>Undocumented status bits</strong> &mdash; When do <code>SET_EXTEN</code> and <code>AIR_SPRING</code> assert?</td>
+              <td data-label="Guided Capture Step(s)"><code>01</code>, <code>03_air_in</code>, <code>04_air_out</code>, <code>05_pause</code>, <code>15</code></td>
+              <td data-label="What to Measure in analyze.py">Bit-transition audit on P2A and A2P status bytes against labeled markers.</td>
+            </tr>
+            <tr>
+              <td data-label="#">8</td>
+              <td data-label="Open Question"><strong>Closed-loop vs. open-loop</strong> &mdash; Does the pendant react to feedback or fault flags?</td>
+              <td data-label="Guided Capture Step(s)">All active segments</td>
+              <td data-label="What to Measure in analyze.py">Cross-correlation / lag between A2P feedback and P2A command deviations.</td>
+            </tr>
+            <tr>
+              <td data-label="#">9</td>
+              <td data-label="Open Question"><strong>Startup, pause &amp; transition ramps</strong> &mdash; How does it smooth edges to prevent jolts?</td>
+              <td data-label="Guided Capture Step(s)"><code>02_start_and_baseline</code>, <code>05_pause</code>, <code>15_stop_shutdown</code></td>
+              <td data-label="What to Measure in analyze.py">Rise/fall time (ms) and slew-rate (<code>|&Delta;pos/&Delta;t|</code>) around Start, Pause, and Stop markers.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>Related docs: <a href="https://github.com/DiddyWolf/nimblestroker_reveng/blob/main/docs/background-research.md">background-research.md</a> &middot; <a href="https://github.com/DiddyWolf/nimblestroker_reveng/blob/main/docs/Nimble_Stroker_Quick_Start.md">Nimble_Stroker_Quick_Start.md</a></span>
+      <span>Standalone offline HTML &middot; Zero external dependencies</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const FS = 500;           // Nominal Nimble wire cadence (2 ms per frame)
+      const FFT_N = 4096;       // ~8.192 s window at 500 Hz -> 0.122 Hz bin spacing
+      const FFT_MAX_HZ = 22.0;
+
+      const PRESETS = {
+        pure_stroke: {
+          speed: 2.00, stroke: 500, tex: 0, nature: 2.15,
+          mix: 'crossfade', shape: 'sine', coupling: 'absolute', ceiling: '1000', win: '4',
+          showPrimary: false, showSecondary: false, showEnv: false, quant: false
+        },
+        tri_stroke: {
+          speed: 2.00, stroke: 500, tex: 0, nature: 2.15,
+          mix: 'crossfade', shape: 'triangle', coupling: 'absolute', ceiling: '1000', win: '4',
+          showPrimary: false, showSecondary: false, showEnv: false, quant: false
+        },
+        high_vibe: {
+          speed: 1.50, stroke: 600, tex: 25, nature: 14.00,
+          mix: 'crossfade', shape: 'sine', coupling: 'absolute', ceiling: '1000', win: '4',
+          showPrimary: true, showSecondary: false, showEnv: false, quant: false
+        },
+        low_beat: {
+          speed: 2.00, stroke: 750, tex: 50, nature: 2.15,
+          mix: 'crossfade', shape: 'sine', coupling: 'absolute', ceiling: '1000', win: '10',
+          showPrimary: true, showSecondary: false, showEnv: true, quant: false
+        },
+        deep_tease: {
+          speed: 1.80, stroke: 850, tex: 50, nature: 1.88,
+          mix: 'crossfade', shape: 'sine', coupling: 'absolute', ceiling: '1000', win: '20',
+          showPrimary: true, showSecondary: false, showEnv: true, quant: false
+        },
+        tex_100_clip: {
+          speed: 1.50, stroke: 750, tex: 100, nature: 12.00,
+          mix: 'additive_clip', shape: 'sine', coupling: 'absolute', ceiling: '1000', win: '4',
+          showPrimary: true, showSecondary: true, showEnv: false, quant: false
+        },
+        am_env: {
+          speed: 2.00, stroke: 750, tex: 60, nature: 0.15,
+          mix: 'am_mod', shape: 'sine', coupling: 'absolute', ceiling: '1000', win: '10',
+          showPrimary: false, showSecondary: false, showEnv: true, quant: false
+        }
+      };
+
+      const WALKTHROUGH = [
+        {
+          preset: 'pure_stroke',
+          title: 'Step 1 of 6 · Pure Stroke Baseline',
+          body: 'Start with Texture at 0% and Speed and Stroke Length at 50%. Isolating the primary stroke gives us a clean baseline before adding any secondary Texture oscillator.',
+          known: 'Wire frames are 500 Hz integers spanning ±1000, and the Quick Start Guide separates Speed, Stroke Length, Texture, and Nature.',
+          assumed: 'Mid-range Speed maps to 2.00 Hz (within an assumed 0.50–3.50 Hz range) and base motion is a pure sine wave.',
+          watch: 'A single clean spectral peak at f1 in the FFT with zero harmonics. Compare this directly against guided step 07_speed_50.'
+        },
+        {
+          preset: 'tri_stroke',
+          title: 'Step 2 of 6 · Base Waveform Shape',
+          body: 'Even with Texture at 0%, the stock pendant may not use a pure sine. Try switching Primary Waveform Shape between Pure Sine, Triangle, Rounded Trapezoid, and Asymmetric In/Out.',
+          known: 'The actuator only receives target position integers; any periodic profile within ±1000 is valid.',
+          assumed: 'Community repos assume sine waves, though linear (triangle), dwell-heavy (trapezoid), or asymmetric strokes are plausible.',
+          watch: 'Odd harmonics (3f1 = 6 Hz, 5f1 = 10 Hz) appear for triangle/trapezoid; asymmetric strokes also add even harmonics (2f1 = 4 Hz).'
+        },
+        {
+          preset: 'high_vibe',
+          title: 'Step 3 of 6 · High-Nature Vibration',
+          body: 'Dialing in Texture (25%) with Nature high (14 Hz) superimposes a fast ripple on top of the slower primary stroke — matching the Quick Start tip to "vibrate while stroking".',
+          known: 'QSG defines Texture as additional stimulation combined with stroking, and Nature as its frequency. Community code uses ~9–20 Hz.',
+          assumed: 'Linear crossfade mixing (A1 = 75%, A2 = 25% of Stroke) and an independent Hz scale for Nature.',
+          watch: 'Two well-separated peaks in the FFT at f1 (1.5 Hz) and f2 (14 Hz), with the fast ripple riding smoothly along the stroke.'
+        },
+        {
+          preset: 'low_beat',
+          title: 'Step 4 of 6 · Low-Nature Interference (Beating)',
+          body: 'With Texture near 50% and Nature tuned close to Speed (2.15 Hz vs 2.00 Hz), the two sine waves drift in and out of phase, creating a slow fade-in / fade-out envelope.',
+          known: 'QSG explicitly notes: low Nature with Texture around half causes an interference pattern where stroking fades in and out.',
+          assumed: 'Equal amplitudes come from a linear crossfade at tex = 50%; the specific 0.15 Hz offset (6.7 s fade cycle) is illustrative.',
+          watch: 'The dashed analytic beat envelope hits deep nulls every 6.7 s while the FFT still shows two closely spaced peaks near 2 Hz.'
+        },
+        {
+          preset: 'tex_100_clip',
+          title: 'Step 5 of 6 · Mixing Law & Hard Clipping',
+          body: 'What happens at Texture = 100%? Switch Mixing Law between Linear Crossfade (primary vanishes), Additive + Hard Clip (shown here), and Additive + Headroom Scale.',
+          known: 'Position commands must fit within the 10-bit wire range (±1000) or a firmware clamp (such as ±750).',
+          assumed: 'If the firmware adds full-amplitude oscillators without scaling, peaks clip whenever |y1 + y2| exceeds the ceiling.',
+          watch: 'Red flat-topped clipped segments in the time domain and extra harmonic/intermodulation spurs in the FFT spectrum.'
+        },
+        {
+          preset: 'am_env',
+          title: 'Step 6 of 6 · Alternative: AM Envelope & Nature Coupling',
+          body: 'Fading in and out does not have to come from two close frequencies. An explicit amplitude-modulation (AM) envelope produces a similar visual fade — and try toggling Nature Coupling (Ratio or Offset) to see how Speed interacts with Nature.',
+          known: 'Two-sine beating disappears if Speed drifts away from an absolute Nature frequency, unless Nature tracks Speed or AM is used.',
+          assumed: 'AM modulates stroke amplitude by a slow 0.15 Hz cosine envelope instead of summing a second oscillator.',
+          watch: 'Instead of two adjacent peaks, the FFT shows a carrier at f1 with symmetric sidebands at f1 − f2 and f1 + f2. Steps 13 vs 14 test this on real hardware.'
+        }
+      ];
+
+      const el = {
+        wtPrev: document.getElementById('wtPrev'),
+        wtNext: document.getElementById('wtNext'),
+        wtPills: Array.from(document.querySelectorAll('button.wt-pill')),
+        wtTitle: document.getElementById('wtTitle'),
+        wtBody: document.getElementById('wtBody'),
+        wtKnown: document.getElementById('wtKnown'),
+        wtAssumed: document.getElementById('wtAssumed'),
+        wtWatch: document.getElementById('wtWatch'),
+
+        speed: document.getElementById('speedSlider'),
+        stroke: document.getElementById('strokeSlider'),
+        tex: document.getElementById('texSlider'),
+        nature: document.getElementById('natureSlider'),
+        speedVal: document.getElementById('speedVal'),
+        strokeVal: document.getElementById('strokeVal'),
+        texVal: document.getElementById('texVal'),
+        natureVal: document.getElementById('natureVal'),
+        natureLabel: document.getElementById('natureLabel'),
+        mix: document.getElementById('mixSelect'),
+        shape: document.getElementById('shapeSelect'),
+        coupling: document.getElementById('couplingSelect'),
+        ceiling: document.getElementById('ceilingSelect'),
+        win: document.getElementById('windowSelect'),
+        chkPrimary: document.getElementById('chkPrimary'),
+        chkSecondary: document.getElementById('chkSecondary'),
+        chkEnvelope: document.getElementById('chkEnvelope'),
+        chkQuant: document.getElementById('chkQuant'),
+        chkFft: document.getElementById('chkFft'),
+        fftSection: document.getElementById('fftSection'),
+        timePlot: document.getElementById('timePlot'),
+        fftPlot: document.getElementById('fftPlot'),
+        timeSubtitle: document.getElementById('timeSubtitle'),
+        formulaOut: document.getElementById('formulaOut'),
+        metricsOut: document.getElementById('metricsOut'),
+        presetBtns: Array.from(document.querySelectorAll('button.preset'))
+      };
+
+      let currentStep = 0;
+      let lastCoupling = el.coupling.value;
+
+      function resolveColor(tokenBase, lightFallback, darkFallback) {
+        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const style = getComputedStyle(document.documentElement);
+        const variant = style.getPropertyValue(`${tokenBase}-${isDark ? 'dark' : 'light'}`).trim();
+        if (variant) return variant;
+        return isDark ? darkFallback : lightFallback;
+      }
+
+      function syncSlider(input) {
+        input.style.setProperty('--attr-min', input.min || '0');
+        input.style.setProperty('--attr-max', input.max || '100');
+        input.style.setProperty('--control-value', input.value);
+      }
+
+      function syncAllSliders() {
+        syncSlider(el.speed);
+        syncSlider(el.stroke);
+        syncSlider(el.tex);
+        syncSlider(el.nature);
+      }
+
+      function configureNatureSlider(coupling, targetEffectiveF2) {
+        const f1 = parseFloat(el.speed.value);
+        if (coupling === 'absolute') {
+          el.natureLabel.innerHTML = 'Nature (<code>f2</code>)';
+          el.nature.min = '0.10';
+          el.nature.max = '20.00';
+          el.nature.step = '0.05';
+          el.nature.value = Math.min(20, Math.max(0.10, targetEffectiveF2)).toFixed(2);
+        } else if (coupling === 'ratio') {
+          el.natureLabel.innerHTML = 'Nature Ratio (<code>f2/f1</code>)';
+          el.nature.min = '0.50';
+          el.nature.max = '12.00';
+          el.nature.step = '0.05';
+          const ratio = targetEffectiveF2 / Math.max(0.1, f1);
+          el.nature.value = Math.min(12, Math.max(0.50, ratio)).toFixed(2);
+        } else {
+          el.natureLabel.innerHTML = 'Nature Offset (<code>f2-f1</code>)';
+          el.nature.min = '-1.50';
+          el.nature.max = '16.00';
+          el.nature.step = '0.05';
+          const off = targetEffectiveF2 - f1;
+          el.nature.value = Math.min(16, Math.max(-1.50, off)).toFixed(2);
+        }
+        syncSlider(el.nature);
+      }
+
+      function getEffectiveF2(f1, rawNature, coupling) {
+        if (coupling === 'ratio') return Math.max(0.05, f1 * rawNature);
+        if (coupling === 'offset') return Math.max(0.05, f1 + rawNature);
+        return Math.max(0.05, rawNature);
+      }
+
+      function waveSample(shape, phaseRad) {
+        const twoPi = 2 * Math.PI;
+        switch (shape) {
+          case 'triangle': {
+            const u = ((phaseRad / twoPi) % 1 + 1) % 1;
+            if (u < 0.25) return 4 * u;
+            if (u < 0.75) return 2 - 4 * u;
+            return 4 * u - 4;
+          }
+          case 'trapezoid':
+            return Math.tanh(2.5 * Math.sin(phaseRad)) / Math.tanh(2.5);
+          case 'asymmetric':
+            return Math.sin(phaseRad + 0.35 * Math.sin(phaseRad));
+          default:
+            return Math.sin(phaseRad);
+        }
+      }
+
+      function evaluateModel(t, params) {
+        const { f1, f2, S, tex, maxPos, mix, shape, quant } = params;
+        const w1 = waveSample(shape, 2 * Math.PI * f1 * t);
+        const w2 = Math.sin(2 * Math.PI * f2 * t);
+
+        let prim = 0, sec = 0, raw = 0;
+
+        if (mix === 'crossfade') {
+          prim = (1 - tex) * S * w1;
+          sec = tex * S * w2;
+          raw = prim + sec;
+        } else if (mix === 'additive_clip') {
+          prim = S * w1;
+          sec = tex * S * w2;
+          raw = prim + sec;
+        } else if (mix === 'additive_headroom') {
+          const scale = 1 / (1 + tex);
+          prim = S * scale * w1;
+          sec = S * tex * scale * w2;
+          raw = prim + sec;
+        } else if (mix === 'additive_small_tex') {
+          prim = S * w1;
+          sec = tex * (maxPos * 0.25) * w2;
+          raw = prim + sec;
+        } else if (mix === 'am_mod') {
+          const env = (1 - tex) + tex * 0.5 * (1 + Math.cos(2 * Math.PI * f2 * t));
+          prim = S * w1;
+          sec = S * env;
+          raw = S * env * w1;
+        }
+
+        const clipped = raw > maxPos || raw < -maxPos;
+        let val = Math.max(-maxPos, Math.min(maxPos, raw));
+        if (quant) val = Math.round(val);
+        return { val, raw, prim, sec, clipped };
+      }
+
+      function getAmplitudes(params) {
+        const { S, tex, maxPos, mix } = params;
+        if (mix === 'crossfade') return { A1: (1 - tex) * S, A2: tex * S };
+        if (mix === 'additive_clip') return { A1: S, A2: tex * S };
+        if (mix === 'additive_headroom') return { A1: S / (1 + tex), A2: (tex * S) / (1 + tex) };
+        if (mix === 'additive_small_tex') return { A1: S, A2: tex * maxPos * 0.25 };
+        return { A1: S, A2: 0 };
+      }
+
+      function formatFormula(params) {
+        const { mix, shape, S, tex, maxPos } = params;
+        const w = shape === 'sine' ? 'sin(ω₁t)' : `w_${shape}(ω₁t)`;
+        if (mix === 'crossfade') {
+          return `y = ${Math.round((1 - tex) * S)}·${w} + ${Math.round(tex * S)}·sin(ω₂t)`;
+        }
+        if (mix === 'additive_clip') {
+          return `y = clamp(${S}·${w} + ${Math.round(tex * S)}·sin(ω₂t), ±${maxPos})`;
+        }
+        if (mix === 'additive_headroom') {
+          const g = (1 / (1 + tex)).toFixed(2);
+          return `y = ${g}·(${S}·${w} + ${Math.round(tex * S)}·sin(ω₂t))`;
+        }
+        if (mix === 'additive_small_tex') {
+          return `y = clamp(${S}·${w} + ${Math.round(tex * maxPos * 0.25)}·sin(ω₂t), ±${maxPos})`;
+        }
+        return `y = ${S}·[${(1 - tex).toFixed(2)} + ${(tex * 0.5).toFixed(2)}(1 + cos(ω₂t))]·${w}`;
+      }
+
+      // In-place radix-2 Cooley-Tukey FFT
+      function fft(re, im) {
+        const n = re.length;
+        for (let i = 1, j = 0; i < n; i++) {
+          let bit = n >> 1;
+          for (; j & bit; bit >>= 1) j ^= bit;
+          j ^= bit;
+          if (i < j) {
+            let tmp = re[i]; re[i] = re[j]; re[j] = tmp;
+            tmp = im[i]; im[i] = im[j]; im[j] = tmp;
+          }
+        }
+        for (let len = 2; len <= n; len <<= 1) {
+          const half = len >> 1;
+          const ang = -2 * Math.PI / len;
+          const wStepRe = Math.cos(ang);
+          const wStepIm = Math.sin(ang);
+          for (let i = 0; i < n; i += len) {
+            let wRe = 1, wIm = 0;
+            for (let j = 0; j < half; j++) {
+              const uRe = re[i + j];
+              const uIm = im[i + j];
+              const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
+              const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
+              re[i + j] = uRe + vRe;
+              im[i + j] = uIm + vIm;
+              re[i + j + half] = uRe - vRe;
+              im[i + j + half] = uIm - vIm;
+              const nextRe = wRe * wStepRe - wIm * wStepIm;
+              wIm = wRe * wStepIm + wIm * wStepRe;
+              wRe = nextRe;
+            }
+          }
+        }
+      }
+
+      function setupCanvas(canvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const W = Math.max(240, Math.floor(rect.width));
+        const H = Math.max(145, Math.floor(rect.height));
+        if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        return { ctx, W, H };
+      }
+
+      function drawTimePlot(params, colors) {
+        const { ctx, W, H } = setupCanvas(el.timePlot);
+        const { duration, maxPos, f1, f2, mix, showPrimary, showSecondary, showEnv, quant, S, tex } = params;
+        const narrow = W < 440;
+
+        const padL = narrow ? 42 : 52;
+        const padR = 12;
+        const padT = 14;
+        const padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const midY = padT + plotH / 2;
+        const yScale = (plotH / 2 - 10) / maxPos;
+
+        // Grid
+        ctx.strokeStyle = colors.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const halfMax = Math.round(maxPos / 2);
+        const yTicks = narrow ? [maxPos, 0, -maxPos] : [maxPos, halfMax, 0, -halfMax, -maxPos];
+        for (const v of yTicks) {
+          const y = midY - v * yScale;
+          ctx.moveTo(padL, y);
+          ctx.lineTo(W - padR, y);
+        }
+        const tickStep = narrow
+          ? (duration <= 4 ? 1 : duration <= 10 ? 2 : 5)
+          : (duration <= 4 ? 0.5 : duration <= 10 ? 1 : 2);
+        for (let s = 0; s <= duration + 1e-9; s += tickStep) {
+          const x = padL + (s / duration) * plotW;
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, H - padB);
+        }
+        ctx.stroke();
+
+        // Zero axis highlight
+        ctx.strokeStyle = colors.muted;
+        ctx.globalAlpha = 0.4;
+        ctx.beginPath();
+        ctx.moveTo(padL, midY);
+        ctx.lineTo(W - padR, midY);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Labels
+        ctx.fillStyle = colors.muted;
+        ctx.font = `${narrow ? 10 : 11}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (const v of yTicks) {
+          ctx.fillText(v > 0 ? `+${v}` : `${v}`, padL - 6, midY - v * yScale);
+        }
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let s = 0; s <= duration + 1e-9; s += tickStep) {
+          const x = padL + (s / duration) * plotW;
+          ctx.fillText(Number.isInteger(s) ? `${s}s` : `${s.toFixed(1)}s`, x, H - padB + 6);
+        }
+
+        const nSamples = quant
+          ? Math.max(100, Math.round(duration * FS))
+          : Math.min(3200, Math.max(900, plotW * 3));
+
+        const pts = new Array(nSamples + 1);
+        let peakAbs = 0;
+        let clipCount = 0;
+        for (let i = 0; i <= nSamples; i++) {
+          const t = (i / nSamples) * duration;
+          const r = evaluateModel(t, params);
+          pts[i] = { t, x: padL + (t / duration) * plotW, ...r };
+          const a = Math.abs(r.val);
+          if (a > peakAbs) peakAbs = a;
+          if (r.clipped) clipCount++;
+        }
+
+        if (showPrimary && mix !== 'am_mod') {
+          ctx.save();
+          ctx.strokeStyle = colors.prim;
+          ctx.globalAlpha = 0.42;
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          for (let i = 0; i <= nSamples; i++) {
+            const y = midY - Math.max(-maxPos, Math.min(maxPos, pts[i].prim)) * yScale;
+            if (i === 0) ctx.moveTo(pts[i].x, y); else ctx.lineTo(pts[i].x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (showSecondary && mix !== 'am_mod') {
+          ctx.save();
+          ctx.strokeStyle = colors.sec;
+          ctx.globalAlpha = 0.48;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          for (let i = 0; i <= nSamples; i++) {
+            const y = midY - Math.max(-maxPos, Math.min(maxPos, pts[i].sec)) * yScale;
+            if (i === 0) ctx.moveTo(pts[i].x, y); else ctx.lineTo(pts[i].x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.lineWidth = quant ? 1.5 : 1.85;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = colors.sum;
+        ctx.beginPath();
+        for (let i = 0; i <= nSamples; i++) {
+          const y = midY - pts[i].val * yScale;
+          if (i === 0) ctx.moveTo(pts[i].x, y);
+          else if (quant) {
+            ctx.lineTo(pts[i].x, midY - pts[i - 1].val * yScale);
+            ctx.lineTo(pts[i].x, y);
+          } else {
+            ctx.lineTo(pts[i].x, y);
+          }
+        }
+        ctx.stroke();
+
+        if (clipCount > 0) {
+          ctx.strokeStyle = colors.clip;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          let drawing = false;
+          for (let i = 0; i <= nSamples; i++) {
+            const y = midY - pts[i].val * yScale;
+            if (pts[i].clipped) {
+              if (!drawing) { ctx.moveTo(pts[i].x, y); drawing = true; }
+              else ctx.lineTo(pts[i].x, y);
+            } else {
+              drawing = false;
+            }
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const df = Math.abs(f2 - f1);
+        const { A1, A2 } = getAmplitudes(params);
+        const showBeatEnv = showEnv && mix !== 'am_mod' && df > 0.001 && df < 1.5 && A1 > 1 && A2 > 1;
+        const showAmEnv = showEnv && mix === 'am_mod' && S > 0 && tex > 0;
+
+        if (showBeatEnv || showAmEnv) {
+          ctx.save();
+          ctx.strokeStyle = colors.env;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([6, 4]);
+          for (const sign of [1, -1]) {
+            ctx.beginPath();
+            for (let i = 0; i <= 500; i++) {
+              const t = (i / 500) * duration;
+              const x = padL + (t / duration) * plotW;
+              const env = showAmEnv
+                ? S * ((1 - tex) + tex * 0.5 * (1 + Math.cos(2 * Math.PI * f2 * t)))
+                : Math.sqrt(A1 * A1 + A2 * A2 + 2 * A1 * A2 * Math.cos(2 * Math.PI * (f2 - f1) * t));
+              const y = midY - sign * Math.min(maxPos, env) * yScale;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        return { peakAbs, clipPct: (clipCount / (nSamples + 1)) * 100 };
+      }
+
+      function drawFftPlot(params, colors) {
+        const { ctx, W, H } = setupCanvas(el.fftPlot);
+        const narrow = W < 440;
+        const padL = narrow ? 42 : 52;
+        const padR = 12;
+        const padT = 16;
+        const padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const re = new Float64Array(FFT_N);
+        const im = new Float64Array(FFT_N);
+        let winSum = 0;
+        for (let i = 0; i < FFT_N; i++) {
+          const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (FFT_N - 1)));
+          winSum += w;
+          re[i] = evaluateModel(i / FS, params).val * w;
+        }
+        fft(re, im);
+
+        const maxBin = Math.min(FFT_N / 2 - 1, Math.ceil((FFT_MAX_HZ * FFT_N) / FS));
+        const mags = new Float64Array(maxBin + 1);
+        let maxMag = 1e-6;
+        for (let k = 1; k <= maxBin; k++) {
+          const mag = (2 * Math.hypot(re[k], im[k])) / winSum;
+          mags[k] = mag;
+          if (mag > maxMag) maxMag = mag;
+        }
+        const yMax = Math.max(100, Math.ceil(maxMag / 100) * 100);
+
+        ctx.strokeStyle = colors.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const frac of [0, 0.5, 1]) {
+          const y = padT + (1 - frac) * plotH;
+          ctx.moveTo(padL, y);
+          ctx.lineTo(W - padR, y);
+        }
+        const hzStep = narrow ? 4 : 2;
+        for (let hz = 0; hz <= FFT_MAX_HZ; hz += hzStep) {
+          const x = padL + (hz / FFT_MAX_HZ) * plotW;
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, H - padB);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = colors.muted;
+        ctx.font = `${narrow ? 10 : 11}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${yMax}`, padL - 6, padT);
+        if (!narrow) ctx.fillText(`${Math.round(yMax / 2)}`, padL - 6, padT + plotH / 2);
+        ctx.fillText('0', padL - 6, padT + plotH);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let hz = 0; hz <= FFT_MAX_HZ; hz += hzStep) {
+          const x = padL + (hz / FFT_MAX_HZ) * plotW;
+          ctx.fillText(narrow ? `${hz}` : `${hz}Hz`, x, H - padB + 6);
+        }
+
+        ctx.save();
+        ctx.strokeStyle = colors.sum;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let k = 0; k <= maxBin; k++) {
+          const hz = (k * FS) / FFT_N;
+          if (hz > FFT_MAX_HZ) break;
+          const x = padL + (hz / FFT_MAX_HZ) * plotW;
+          const y = padT + (1 - mags[k] / yMax) * plotH;
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.closePath();
+        ctx.globalAlpha = 0.14;
+        ctx.fillStyle = colors.sum;
+        ctx.fill();
+        ctx.restore();
+
+        const markers = [{ f: params.f1, c: colors.prim, lbl: 'f1' }];
+        if (params.mix === 'am_mod') {
+          if (params.f1 - params.f2 > 0) markers.push({ f: params.f1 - params.f2, c: colors.env, lbl: '−' });
+          markers.push({ f: params.f1 + params.f2, c: colors.env, lbl: '+' });
+        } else if (params.tex > 0) {
+          markers.push({ f: params.f2, c: colors.sec, lbl: 'f2' });
+        }
+
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.1;
+        ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textBaseline = 'bottom';
+        const sortedMarkers = markers
+          .filter((m) => m.f >= 0 && m.f <= FFT_MAX_HZ)
+          .sort((a, b) => a.f - b.f);
+        for (let i = 0; i < sortedMarkers.length; i++) {
+          const m = sortedMarkers[i];
+          const x = padL + (m.f / FFT_MAX_HZ) * plotW;
+          ctx.strokeStyle = m.c;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = m.c;
+
+          // Avoid label overlap when two markers are close together
+          const closeNext = i + 1 < sortedMarkers.length && ((sortedMarkers[i + 1].f - m.f) / FFT_MAX_HZ) * plotW < 22;
+          const closePrev = i > 0 && ((m.f - sortedMarkers[i - 1].f) / FFT_MAX_HZ) * plotW < 22;
+          if (closeNext && !closePrev) {
+            ctx.textAlign = 'right';
+            ctx.fillText(m.lbl, x - 2, padT - 2);
+          } else if (closePrev && !closeNext) {
+            ctx.textAlign = 'left';
+            ctx.fillText(m.lbl, x + 2, padT - 2);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.fillText(m.lbl, x, padT - 2);
+          }
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        syncAllSliders();
+
+        const f1 = parseFloat(el.speed.value);
+        const speedMin = parseFloat(el.speed.min);
+        const speedMax = parseFloat(el.speed.max);
+        const speedPct = Math.round(((f1 - speedMin) / (speedMax - speedMin)) * 100);
+
+        const maxPos = parseInt(el.ceiling.value, 10);
+        if (parseInt(el.stroke.max, 10) !== maxPos) {
+          el.stroke.max = String(maxPos);
+          if (parseInt(el.stroke.value, 10) > maxPos) el.stroke.value = String(maxPos);
+          syncSlider(el.stroke);
+        }
+        const S = parseFloat(el.stroke.value);
+        const strokePct = Math.round((S / maxPos) * 100);
+        const tex = parseFloat(el.tex.value) / 100;
+        const coupling = el.coupling.value;
+        const rawNature = parseFloat(el.nature.value);
+        const f2 = getEffectiveF2(f1, rawNature, coupling);
+
+        const params = {
+          f1, f2, S, tex, maxPos,
+          mix: el.mix.value,
+          shape: el.shape.value,
+          coupling,
+          duration: parseFloat(el.win.value),
+          showPrimary: el.chkPrimary.checked,
+          showSecondary: el.chkSecondary.checked,
+          showEnv: el.chkEnvelope.checked,
+          quant: el.chkQuant.checked
+        };
+
+        el.speedVal.textContent = `${f1.toFixed(2)} Hz (${speedPct}%)`;
+        el.speed.setAttribute('aria-valuetext', `${f1.toFixed(2)} hertz, ${speedPct} percent`);
+
+        el.strokeVal.textContent = `${Math.round(S)} (${strokePct}%)`;
+        el.stroke.setAttribute('aria-valuetext', `${Math.round(S)} of ${maxPos}, ${strokePct} percent`);
+
+        el.texVal.textContent = `${Math.round(tex * 100)}%`;
+        el.tex.setAttribute('aria-valuetext', `${Math.round(tex * 100)} percent`);
+
+        if (coupling === 'absolute') {
+          el.natureVal.textContent = `${f2.toFixed(2)} Hz`;
+          el.nature.setAttribute('aria-valuetext', `${f2.toFixed(2)} hertz`);
+        } else if (coupling === 'ratio') {
+          el.natureVal.textContent = `${rawNature.toFixed(2)}× (${f2.toFixed(2)} Hz)`;
+          el.nature.setAttribute('aria-valuetext', `${rawNature.toFixed(2)} times speed, ${f2.toFixed(2)} hertz`);
+        } else {
+          const sign = rawNature >= 0 ? '+' : '';
+          el.natureVal.textContent = `${sign}${rawNature.toFixed(2)} Hz (${f2.toFixed(2)} Hz)`;
+          el.nature.setAttribute('aria-valuetext', `${sign}${rawNature.toFixed(2)} hertz offset, ${f2.toFixed(2)} hertz`);
+        }
+
+        const colors = {
+          sum: resolveColor('--c-sum', '#1d5bd6', '#60a5fa'),
+          env: resolveColor('--c-env', '#b45309', '#fbbf24'),
+          prim: resolveColor('--c-prim', '#047857', '#34d399'),
+          sec: resolveColor('--c-sec', '#7c3aed', '#a78bfa'),
+          clip: resolveColor('--c-clip', '#dc2626', '#f87171'),
+          grid: resolveColor('--c-grid', '#dde2ea', '#28303d'),
+          muted: resolveColor('--muted', '#4e596b', '#9aa4b2')
+        };
+
+        const stats = drawTimePlot(params, colors);
+
+        const showFft = el.chkFft.checked;
+        el.fftSection.hidden = !showFft;
+        if (showFft) drawFftPlot(params, colors);
+
+        el.timeSubtitle.textContent = params.quant
+          ? `500 Hz discrete integer steps (${Math.round(params.duration * FS)} frames) · ±${maxPos} limit`
+          : `Continuous view · ±${maxPos} limit · red = clipped samples`;
+
+        el.formulaOut.textContent = formatFormula(params);
+
+        const df = Math.abs(f2 - f1);
+        const parts = [`f1=<strong>${f1.toFixed(2)}Hz</strong>`];
+        if (params.mix === 'am_mod') {
+          parts.push(`env=<strong>${f2.toFixed(2)}Hz</strong> (${(1 / f2).toFixed(1)}s cycle)`);
+        } else if (tex > 0) {
+          parts.push(`f2=<strong>${f2.toFixed(2)}Hz</strong>`);
+          if (df < 0.001) {
+            parts.push(`|Δf|=<strong>0.00Hz</strong> (locked)`);
+          } else {
+            parts.push(`|Δf|=<strong>${df.toFixed(2)}Hz</strong>` + (df < 1.5 ? ` (beat ${(1 / df).toFixed(1)}s)` : ''));
+          }
+        }
+        parts.push(`peak=<strong>${Math.round(stats.peakAbs)}</strong>`);
+        parts.push(
+          stats.clipPct > 0.01
+            ? `<span class="warn">clipped=${stats.clipPct.toFixed(1)}%</span>`
+            : `clipped=<strong>0%</strong>`
+        );
+        el.metricsOut.innerHTML = parts.join(' &middot; ');
+      }
+
+      function clearPresetActive() {
+        for (const btn of el.presetBtns) btn.setAttribute('aria-pressed', 'false');
+      }
+
+      function applyPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        lastCoupling = p.coupling;
+        el.speed.value = p.speed.toFixed(2);
+        el.ceiling.value = p.ceiling;
+        el.stroke.max = p.ceiling;
+        el.stroke.value = String(p.stroke);
+        el.tex.value = String(p.tex);
+        el.mix.value = p.mix;
+        el.shape.value = p.shape;
+        el.coupling.value = p.coupling;
+        el.win.value = p.win;
+        el.chkPrimary.checked = p.showPrimary;
+        el.chkSecondary.checked = p.showSecondary;
+        el.chkEnvelope.checked = p.showEnv;
+        el.chkQuant.checked = p.quant;
+        configureNatureSlider(p.coupling, p.nature);
+
+        for (const btn of el.presetBtns) {
+          btn.setAttribute('aria-pressed', btn.dataset.preset === key ? 'true' : 'false');
+        }
+        render();
+      }
+
+      function goToStep(idx) {
+        currentStep = Math.max(0, Math.min(WALKTHROUGH.length - 1, idx));
+        const s = WALKTHROUGH[currentStep];
+        el.wtTitle.textContent = s.title;
+        el.wtBody.textContent = s.body;
+        el.wtKnown.textContent = s.known;
+        el.wtAssumed.textContent = s.assumed;
+        el.wtWatch.textContent = s.watch;
+        el.wtPrev.disabled = currentStep === 0;
+        el.wtNext.disabled = currentStep === WALKTHROUGH.length - 1;
+        for (const pill of el.wtPills) {
+          if (parseInt(pill.dataset.step, 10) === currentStep) {
+            pill.setAttribute('aria-current', 'step');
+          } else {
+            pill.removeAttribute('aria-current');
+          }
+        }
+        applyPreset(s.preset);
+      }
+
+      el.wtPrev.addEventListener('click', () => goToStep(currentStep - 1));
+      el.wtNext.addEventListener('click', () => goToStep(currentStep + 1));
+      for (const pill of el.wtPills) {
+        pill.addEventListener('click', () => goToStep(parseInt(pill.dataset.step, 10)));
+      }
+
+      el.coupling.addEventListener('change', () => {
+        const f1 = parseFloat(el.speed.value);
+        const effF2 = getEffectiveF2(f1, parseFloat(el.nature.value), lastCoupling);
+        lastCoupling = el.coupling.value;
+        configureNatureSlider(lastCoupling, effF2);
+        clearPresetActive();
+        render();
+      });
+
+      for (const btn of el.presetBtns) {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      }
+
+      const controls = [
+        el.speed, el.stroke, el.tex, el.nature,
+        el.mix, el.shape, el.ceiling, el.win,
+        el.chkPrimary, el.chkSecondary, el.chkEnvelope, el.chkQuant, el.chkFft
+      ];
+      for (const c of controls) {
+        c.addEventListener('input', () => { clearPresetActive(); render(); });
+        c.addEventListener('change', () => { clearPresetActive(); render(); });
+      }
+
+      window.addEventListener('resize', render);
+      const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+      if (darkMq.addEventListener) {
+        darkMq.addEventListener('change', render);
+      } else if (darkMq.addListener) {
+        darkMq.addListener(render);
+      }
+
+      // Initialize on Step 1: Pure Stroke Baseline (Speed 50%, Texture 0%)
+      goToStep(0);
+    })();
+  </script>
+</body>
+</html>
