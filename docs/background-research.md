@@ -260,8 +260,22 @@ The handheld pendant has **3 inputs** (Thumb Wheel/Button, Top button, Bottom bu
 | **Air In** | Hold Top button + Wheel button | Opens air-in valve (more travel, looser seal) |
 | **Air Out** | Hold Bottom button + Wheel button | Opens air-out valve (stronger suction, less travel) |
 | **Pause** | Hold Wheel button | Pauses stimulation until released |
+| **Calibration / Self-Test** | Hold all 3 buttons while plugging unit into power | Undocumented (not on Quick Start Guide); runs up/down/puff self-test & calibration |
 
 Parameters can also be adjusted while stopped.
+
+### Calibration / Self-Test Procedure (Undocumented)
+
+Reported by Exploratory Devices support (omitted from the printed Quick Start Guide). Recommended as the first troubleshooting step if the unit acts abnormally on startup—for example, if the actuator fails to move (as if seized or bottomed out) after power-on, even if manually plugging the hose port and triggering Air In temporarily frees it until the next power cycle.
+
+**Steps:**
+1. Leave the **pendant plugged into the unit**, with the **unit unplugged from power**.
+2. Press and **hold all three buttons** on the pendant (Top button, Bottom button, and Thumb Wheel button).
+3. While continuing to hold all three buttons, **plug the unit into power**.
+
+**Expected behavior:**
+- The unit performs a brief test/calibration cycle where the actuator **moves up, moves down, and puffs air**.
+- If the unit does not perform this sequence, or still behaves abnormally afterward, there may be an underlying hardware/unit issue.
 
 ### Interference / Acoustic Beating Hypothesis
 
@@ -294,6 +308,7 @@ Once we capture systematic sweeps from the real pendant, `tools/analyze.py` is b
 5. **Undocumented status bits**: When do `SET_EXTEN` (bit 4) and `AIR_SPRING` (bit 3) assert on both Pendant→Actuator and Actuator→Pendant?
 6. **Closed-loop vs open-loop**: Does the pendant ever alter its commanded waveform in response to actuator `positionFeedback`, `forceFeedback`, `tempLimiting`, or `sensorFault`?
 7. **Startup / Stop / Transition ramps**: How does the pendant ramp in/out when starting, pausing, or changing speed/stroke/texture so there is no jolt?
+8. **Calibration / self-test sequence**: What packets and status bits (e.g., `SET_EXTEN`, `AIR_SPRING`, `AIR_IN`/`AIR_OUT`, or specific position/force sweeps) are exchanged during the power-on 3-button calibration routine?
 
 ---
 

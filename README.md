@@ -7,11 +7,12 @@ See [`docs/background-research.md`](docs/background-research.md) for the compile
 ## Repository Layout
 
 - `docs/background-research.md` — Full protocol specs, SDK bug audit, community repos, and open RE questions.
+- `docs/patent-us11504298.md` — Summary of Exploratory Devices patent **US 11,504,298 B1** (hardware, independent claims, and disclosed control algorithms).
 - `docs/waveform-lab.html` ([Live Page](https://diddywolf.github.io/nimblestroker_reveng/waveform-lab.html)) — Standalone, mobile-friendly pre-capture waveform & assumptions lab (6-step guided walkthrough, Pure Stroke default, presets, mixing/shape/coupling hypotheses, FFT spectrum view, and open data-collection questions).
 - `firmware/pendant-logger/` — PlatformIO ESP32 firmware:
-  - **Core 1**: Immediate byte-by-byte transparent passthrough (`Pendant ↔ Actuator`) at 115200 baud with <100 µs latency and zero packet mutation.
-  - **Core 0**: Non-blocking binary USB logger (921600 baud), encoder button marker trigger, and ring/status LED feedback.
-- `tools/capture.py` — Records raw binary stream, decoded `packets.csv`, and `markers.json` (supports keyboard labels and hardware encoder button markers, plus `--guided` sweep prompts).
+  - **Core 0**: Immediate byte-by-byte transparent passthrough (`Pendant ↔ Actuator`) at 115200 baud with `<100 µs` latency and zero packet mutation; also forwards evicted unparsed/non-standard bytes so diagnostic or calibration frames are never lost.
+  - **Core 1**: Non-blocking binary USB logger (921600 baud), encoder button marker trigger, and ring/status LED feedback.
+- `tools/capture.py` — Records raw binary stream, decoded `packets.csv`, `markers.json`, and `unparsed_bytes.csv` (when non-standard bytes occur). Supports keyboard labels, hands-free encoder button stepping, `--guided`, and `--calibration` sweep prompts.
 - `tools/analyze.py` — Per-segment timing, status-bit audit, force/position stats, FFT spectral decomposition, and actuator lag/correlation report (`analysis_report.md` + optional PNG plots).
 
 ## Hardware Setup

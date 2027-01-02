@@ -129,10 +129,26 @@ static void emitStats(uint32_t nowMs) {
     }
 }
 
+static inline void flushRawBuffer(LogRecordType type, uint8_t buf[6], uint8_t &len, uint32_t t_us) {
+    if (len == 0) return;
+    uint8_t payload[7];
+    packRawChunkPayload(payload, buf, len);
+    enqueueLogFrame(type, payload, t_us);
+    len = 0;
+}
+
 // Dedicated transparent bidirectional passthrough on Core 0.
 // Never reconstructs or modifies bytes in transit (<100 us forwarding latency).
 static void passthroughTask(void * /*param*/) {
     NimblePacket pkt;
+    uint8_t  pendRawBuf[6]  = {0};
+    uint8_t  pendRawLen     = 0;
+    uint32_t pendRawLastUs  = 0;
+    uint8_t  actRawBuf[6]   = {0};
+    uint8_t  actRawLen      = 0;
+    uint32_t actRawLastUs   = 0;
+    static constexpr uint32_t RAW_FLUSH_TIMEOUT_US = 5000;
+
     for (;;) {
         bool didWork = false;
 
@@ -141,7 +157,18 @@ static void passthroughTask(void * /*param*/) {
             actSerial.write(b);
             didWork = true;
 
-            if (pendParser.feed(b, pkt)) {
+            uint8_t evicted = 0;
+            bool hadEvicted = false;
+            bool matched = pendParser.feed(b, pkt, &evicted, &hadEvicted);
+            if (hadEvicted) {
+                uint32_t tRaw = micros();
+                pendRawBuf[pendRawLen++] = evicted;
+                pendRawLastUs = tRaw;
+                if (pendRawLen == 6) {
+                    flushRawBuffer(REC_RAW_PEND, pendRawBuf, pendRawLen, tRaw);
+                }
+            }
+            if (matched) {
                 uint32_t t = micros();
                 latestPendPos    = pkt.position;
                 latestPendForce  = pkt.force;
@@ -156,7 +183,18 @@ static void passthroughTask(void * /*param*/) {
             pendSerial.write(b);
             didWork = true;
 
-            if (actParser.feed(b, pkt)) {
+            uint8_t evicted = 0;
+            bool hadEvicted = false;
+            bool matched = actParser.feed(b, pkt, &evicted, &hadEvicted);
+            if (hadEvicted) {
+                uint32_t tRaw = micros();
+                actRawBuf[actRawLen++] = evicted;
+                actRawLastUs = tRaw;
+                if (actRawLen == 6) {
+                    flushRawBuffer(REC_RAW_ACT, actRawBuf, actRawLen, tRaw);
+                }
+            }
+            if (matched) {
                 uint32_t t = micros();
                 latestActPos    = pkt.position;
                 latestActForce  = pkt.force;
@@ -164,6 +202,14 @@ static void passthroughTask(void * /*param*/) {
                 actLastSeenMs   = millis();
                 enqueueLogFrame(REC_ACT_TO_PEND, pkt.raw, t);
             }
+        }
+
+        uint32_t nowUs = micros();
+        if (pendRawLen > 0 && (nowUs - pendRawLastUs) >= RAW_FLUSH_TIMEOUT_US) {
+            flushRawBuffer(REC_RAW_PEND, pendRawBuf, pendRawLen, nowUs);
+        }
+        if (actRawLen > 0 && (nowUs - actRawLastUs) >= RAW_FLUSH_TIMEOUT_US) {
+            flushRawBuffer(REC_RAW_ACT, actRawBuf, actRawLen, nowUs);
         }
 
         if (!didWork) {

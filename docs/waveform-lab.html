@@ -40,6 +40,10 @@
       --c-sec-dark: #a78bfa;
       --c-clip-light: #dc2626;
       --c-clip-dark: #f87171;
+      --c-rec-p2a-light: #e11d48;
+      --c-rec-p2a-dark: #fb7185;
+      --c-rec-a2p-light: #0891b2;
+      --c-rec-a2p-dark: #22d3ee;
       --c-grid-light: #dde2ea;
       --c-grid-dark: #28303d;
 
@@ -78,6 +82,8 @@
       --c-prim: var(--c-prim-light);
       --c-sec: var(--c-sec-light);
       --c-clip: var(--c-clip-light);
+      --c-rec-p2a: var(--c-rec-p2a-light);
+      --c-rec-a2p: var(--c-rec-a2p-light);
       --c-grid: var(--c-grid-light);
       --badge-known-bg: var(--badge-known-bg-light);
       --badge-known-fg: var(--badge-known-fg-light);
@@ -112,6 +118,8 @@
         --c-prim: var(--c-prim-dark);
         --c-sec: var(--c-sec-dark);
         --c-clip: var(--c-clip-dark);
+        --c-rec-p2a: var(--c-rec-p2a-dark);
+        --c-rec-a2p: var(--c-rec-a2p-dark);
         --c-grid: var(--c-grid-dark);
         --badge-known-bg: var(--badge-known-bg-dark);
         --badge-known-fg: var(--badge-known-fg-dark);
@@ -141,6 +149,8 @@
         --c-prim: light-dark(var(--c-prim-light), var(--c-prim-dark));
         --c-sec: light-dark(var(--c-sec-light), var(--c-sec-dark));
         --c-clip: light-dark(var(--c-clip-light), var(--c-clip-dark));
+        --c-rec-p2a: light-dark(var(--c-rec-p2a-light), var(--c-rec-p2a-dark));
+        --c-rec-a2p: light-dark(var(--c-rec-a2p-light), var(--c-rec-a2p-dark));
         --c-grid: light-dark(var(--c-grid-light), var(--c-grid-dark));
         --badge-known-bg: light-dark(var(--badge-known-bg-light), var(--badge-known-bg-dark));
         --badge-known-fg: light-dark(var(--badge-known-fg-light), var(--badge-known-fg-dark));
@@ -734,6 +744,112 @@
       border-top: 2px dashed;
     }
 
+    /* Real Capture Overlay Bar */
+    .capture-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1rem;
+      align-items: center;
+      margin-top: 0.85rem;
+      padding: 0.72rem 0.85rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      font-size: 0.83rem;
+    }
+
+    .capture-file-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .capture-file-wrap input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .capture-file-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.38rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .capture-file-btn:hover { border-color: var(--accent); }
+
+    .capture-seg-wrap {
+      min-width: 175px;
+      flex: 1 1 180px;
+      max-width: 280px;
+    }
+
+    .capture-seg-wrap select {
+      min-height: 2.05rem;
+      padding: 0.28rem 0.45rem;
+      font-size: 0.82rem;
+    }
+
+    .capture-offset-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-width: 170px;
+      flex: 1 1 180px;
+      max-width: 240px;
+    }
+
+    .capture-offset-wrap label {
+      white-space: nowrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .capture-offset-wrap input[type="range"] {
+      block-size: 1.8rem;
+      min-width: 80px;
+    }
+
+    .capture-offset-val {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      min-width: 3.6rem;
+      text-align: right;
+      color: var(--fg);
+    }
+
+    .capture-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.85rem;
+      align-items: center;
+    }
+
+    .capture-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+    }
+
+    .capture-status {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      flex: 1 1 100%;
+    }
+
     /* Tables (desktop) */
     .table-wrap {
       overflow-x: auto;
@@ -1148,6 +1264,38 @@
             <span>FFT Spectrum</span>
           </label>
         </div>
+
+        <!-- Real Capture Overlay Bar -->
+        <div class="capture-bar" aria-label="Recorded capture JSON overlay">
+          <div class="capture-file-wrap">
+            <input type="file" id="captureFile" accept=".json,application/json">
+            <label for="captureFile" class="capture-file-btn">Load Capture JSON</label>
+          </div>
+          <div class="capture-seg-wrap">
+            <select id="captureSegSelect" aria-label="Recorded capture segment" disabled>
+              <option value="">No capture loaded</option>
+            </select>
+          </div>
+          <div class="capture-offset-wrap">
+            <label for="captureOffsetSlider">Shift</label>
+            <input id="captureOffsetSlider" type="range" min="-5.00" max="5.00" step="0.01" value="0.00" disabled>
+            <span class="capture-offset-val" id="captureOffsetVal">+0.00s</span>
+          </div>
+          <div class="capture-checks">
+            <label>
+              <input type="checkbox" id="chkRecP2a" disabled>
+              <span class="swatch" style="background: var(--c-rec-p2a);"></span>
+              <span>Rec P→A</span>
+            </label>
+            <label>
+              <input type="checkbox" id="chkRecA2p" disabled>
+              <span class="swatch" style="background: var(--c-rec-a2p);"></span>
+              <span>Rec A→P</span>
+            </label>
+          </div>
+          <button type="button" class="wt-btn" id="captureClearBtn" disabled>Clear</button>
+          <span class="capture-status" id="captureStatus">Optional: load <code>waveform_lab_overlay.json</code> exported by <code>tools/analyze.py</code> to compare real captures.</span>
+        </div>
       </div>
     </section>
 
@@ -1506,6 +1654,14 @@
         chkEnvelope: document.getElementById('chkEnvelope'),
         chkQuant: document.getElementById('chkQuant'),
         chkFft: document.getElementById('chkFft'),
+        captureFile: document.getElementById('captureFile'),
+        captureSegSelect: document.getElementById('captureSegSelect'),
+        captureOffsetSlider: document.getElementById('captureOffsetSlider'),
+        captureOffsetVal: document.getElementById('captureOffsetVal'),
+        chkRecP2a: document.getElementById('chkRecP2a'),
+        chkRecA2p: document.getElementById('chkRecA2p'),
+        captureClearBtn: document.getElementById('captureClearBtn'),
+        captureStatus: document.getElementById('captureStatus'),
         fftSection: document.getElementById('fftSection'),
         timePlot: document.getElementById('timePlot'),
         fftPlot: document.getElementById('fftPlot'),
@@ -1517,6 +1673,50 @@
 
       let currentStep = 0;
       let lastCoupling = el.coupling.value;
+      let loadedCapture = null;
+
+      function getActiveCaptureSegment() {
+        if (!loadedCapture || !Array.isArray(loadedCapture.segments) || loadedCapture.segments.length === 0) {
+          return null;
+        }
+        const idx = parseInt(el.captureSegSelect.value, 10);
+        if (Number.isNaN(idx) || idx < 0 || idx >= loadedCapture.segments.length) {
+          return null;
+        }
+        return loadedCapture.segments[idx];
+      }
+
+      function sampleTraceAt(tArr, yArr, tQuery) {
+        const n = tArr.length;
+        if (n === 0 || tQuery < tArr[0] || tQuery > tArr[n - 1]) return null;
+        let lo = 0, hi = n - 1;
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1;
+          if (tArr[mid] <= tQuery) lo = mid; else hi = mid;
+        }
+        const t0 = tArr[lo], t1 = tArr[hi];
+        if (t1 <= t0) return yArr[lo];
+        const frac = (tQuery - t0) / (t1 - t0);
+        return yArr[lo] + frac * (yArr[hi] - yArr[lo]);
+      }
+
+      function clearCapture() {
+        loadedCapture = null;
+        el.captureFile.value = '';
+        el.captureSegSelect.innerHTML = '<option value="">No capture loaded</option>';
+        el.captureSegSelect.disabled = true;
+        el.captureOffsetSlider.value = '0.00';
+        el.captureOffsetSlider.disabled = true;
+        el.captureOffsetVal.textContent = '+0.00s';
+        el.chkRecP2a.checked = false;
+        el.chkRecP2a.disabled = true;
+        el.chkRecA2p.checked = false;
+        el.chkRecA2p.disabled = true;
+        el.captureClearBtn.disabled = true;
+        el.captureStatus.innerHTML = 'Optional: load <code>waveform_lab_overlay.json</code> exported by <code>tools/analyze.py</code> to compare real captures.';
+        syncSlider(el.captureOffsetSlider);
+        render();
+      }
 
       function resolveColor(tokenBase, lightFallback, darkFallback) {
         const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1843,6 +2043,37 @@
         }
         ctx.restore();
 
+        // Optional recorded capture overlay
+        if (params.recSeg && (params.showRecP2a || params.showRecA2p)) {
+          const offset = params.recOffset || 0;
+          const tArr = params.recSeg.t_s || [];
+          const drawRecSeries = (yArr, strokeColor, dashed) => {
+            if (!yArr || yArr.length < 2) return;
+            ctx.save();
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = dashed ? 1.35 : 1.75;
+            ctx.globalAlpha = dashed ? 0.78 : 0.9;
+            if (dashed) ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            let started = false;
+            for (let i = 0; i < tArr.length && i < yArr.length; i++) {
+              const t = tArr[i] + offset;
+              if (t < 0 || t > duration) {
+                started = false;
+                continue;
+              }
+              const x = padL + (t / duration) * plotW;
+              const y = midY - Math.max(-maxPos, Math.min(maxPos, yArr[i])) * yScale;
+              if (!started) { ctx.moveTo(x, y); started = true; }
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+          };
+          if (params.showRecP2a) drawRecSeries(params.recSeg.p2a_pos, colors.recP2a, false);
+          if (params.showRecA2p) drawRecSeries(params.recSeg.a2p_pos, colors.recA2p, true);
+        }
+
         const df = Math.abs(f2 - f1);
         const { A1, A2 } = getAmplitudes(params);
         const showBeatEnv = showEnv && mix !== 'am_mod' && df > 0.001 && df < 1.5 && A1 > 1 && A2 > 1;
@@ -1900,6 +2131,37 @@
           mags[k] = mag;
           if (mag > maxMag) maxMag = mag;
         }
+
+        let recMags = null;
+        if (params.recSeg && params.showRecP2a && params.recSeg.t_s && params.recSeg.p2a_pos && params.recSeg.t_s.length >= 64) {
+          const tArr = params.recSeg.t_s;
+          const yArr = params.recSeg.p2a_pos;
+          const tStart = Math.max(0, -(params.recOffset || 0));
+          const rRe = new Float64Array(FFT_N);
+          const rIm = new Float64Array(FFT_N);
+          let sumY = 0, validN = 0;
+          for (let i = 0; i < FFT_N; i++) {
+            const v = sampleTraceAt(tArr, yArr, tStart + i / FS);
+            if (v !== null) { rRe[i] = v; sumY += v; validN++; }
+          }
+          if (validN >= 64) {
+            const meanY = sumY / validN;
+            let rWinSum = 0;
+            for (let i = 0; i < FFT_N; i++) {
+              const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (FFT_N - 1)));
+              rWinSum += w;
+              const v = sampleTraceAt(tArr, yArr, tStart + i / FS);
+              rRe[i] = v !== null ? (v - meanY) * w : 0;
+            }
+            fft(rRe, rIm);
+            recMags = new Float64Array(maxBin + 1);
+            for (let k = 1; k <= maxBin; k++) {
+              const mag = (2 * Math.hypot(rRe[k], rIm[k])) / rWinSum;
+              recMags[k] = mag;
+              if (mag > maxMag) maxMag = mag;
+            }
+          }
+        }
         const yMax = Math.max(100, Math.ceil(maxMag / 100) * 100);
 
         ctx.strokeStyle = colors.grid;
@@ -1953,6 +2215,23 @@
         ctx.fillStyle = colors.sum;
         ctx.fill();
         ctx.restore();
+
+        if (recMags) {
+          ctx.save();
+          ctx.strokeStyle = colors.recP2a;
+          ctx.lineWidth = 1.65;
+          ctx.globalAlpha = 0.9;
+          ctx.beginPath();
+          for (let k = 0; k <= maxBin; k++) {
+            const hz = (k * FS) / FFT_N;
+            if (hz > FFT_MAX_HZ) break;
+            const x = padL + (hz / FFT_MAX_HZ) * plotW;
+            const y = padT + (1 - recMags[k] / yMax) * plotH;
+            if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
 
         const markers = [{ f: params.f1, c: colors.prim, lbl: 'f1' }];
         if (params.mix === 'am_mod') {
@@ -2020,6 +2299,11 @@
         const rawNature = parseFloat(el.nature.value);
         const f2 = getEffectiveF2(f1, rawNature, coupling);
 
+        const recSeg = getActiveCaptureSegment();
+        const recOffset = parseFloat(el.captureOffsetSlider.value) || 0;
+        syncSlider(el.captureOffsetSlider);
+        el.captureOffsetVal.textContent = `${recOffset >= 0 ? '+' : ''}${recOffset.toFixed(2)}s`;
+
         const params = {
           f1, f2, S, tex, maxPos,
           mix: el.mix.value,
@@ -2029,7 +2313,11 @@
           showPrimary: el.chkPrimary.checked,
           showSecondary: el.chkSecondary.checked,
           showEnv: el.chkEnvelope.checked,
-          quant: el.chkQuant.checked
+          quant: el.chkQuant.checked,
+          recSeg,
+          recOffset,
+          showRecP2a: el.chkRecP2a.checked,
+          showRecA2p: el.chkRecA2p.checked
         };
 
         el.speedVal.textContent = `${f1.toFixed(2)} Hz (${speedPct}%)`;
@@ -2059,6 +2347,8 @@
           prim: resolveColor('--c-prim', '#047857', '#34d399'),
           sec: resolveColor('--c-sec', '#7c3aed', '#a78bfa'),
           clip: resolveColor('--c-clip', '#dc2626', '#f87171'),
+          recP2a: resolveColor('--c-rec-p2a', '#e11d48', '#fb7185'),
+          recA2p: resolveColor('--c-rec-a2p', '#0891b2', '#22d3ee'),
           grid: resolveColor('--c-grid', '#dde2ea', '#28303d'),
           muted: resolveColor('--muted', '#4e596b', '#9aa4b2')
         };
@@ -2093,6 +2383,12 @@
             ? `<span class="warn">clipped=${stats.clipPct.toFixed(1)}%</span>`
             : `clipped=<strong>0%</strong>`
         );
+        if (recSeg && (el.chkRecP2a.checked || el.chkRecA2p.checked) && recSeg.stats) {
+          const rs = recSeg.stats;
+          if (typeof rs.f1_hz === 'number') parts.push(`rec f1=<strong>${rs.f1_hz.toFixed(2)}Hz</strong>`);
+          if (typeof rs.thd_pct === 'number') parts.push(`rec THD=<strong>${rs.thd_pct.toFixed(1)}%</strong>`);
+          if (typeof rs.lag_ms === 'number') parts.push(`rec lag=<strong>${rs.lag_ms.toFixed(1)}ms</strong>`);
+        }
         el.metricsOut.innerHTML = parts.join(' &middot; ');
       }
 
@@ -2173,6 +2469,47 @@
         c.addEventListener('input', () => { clearPresetActive(); render(); });
         c.addEventListener('change', () => { clearPresetActive(); render(); });
       }
+
+      el.captureFile.addEventListener('change', () => {
+        const file = el.captureFile.files && el.captureFile.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            if (parsed.schema !== 'nimble_capture_overlay_v1' || !Array.isArray(parsed.segments) || parsed.segments.length === 0) {
+              throw new Error('Expected nimble_capture_overlay_v1 JSON with non-empty segments[]');
+            }
+            loadedCapture = parsed;
+            el.captureSegSelect.innerHTML = '';
+            parsed.segments.forEach((seg, idx) => {
+              const opt = document.createElement('option');
+              opt.value = String(idx);
+              opt.textContent = `${seg.label} (${Number(seg.duration_s || 0).toFixed(1)}s)`;
+              el.captureSegSelect.appendChild(opt);
+            });
+            el.captureSegSelect.disabled = false;
+            el.captureOffsetSlider.disabled = false;
+            el.captureOffsetSlider.value = '0.00';
+            el.chkRecP2a.disabled = false;
+            el.chkRecP2a.checked = true;
+            el.chkRecA2p.disabled = false;
+            el.chkRecA2p.checked = false;
+            el.captureClearBtn.disabled = false;
+            el.captureStatus.textContent = `Loaded ${parsed.segments.length} segment(s) from ${file.name} (${parsed.source || 'capture'}).`;
+            render();
+          } catch (err) {
+            el.captureStatus.textContent = `Failed to load capture JSON: ${err.message || err}`;
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      el.captureSegSelect.addEventListener('change', render);
+      el.captureOffsetSlider.addEventListener('input', render);
+      el.chkRecP2a.addEventListener('change', render);
+      el.chkRecA2p.addEventListener('change', render);
+      el.captureClearBtn.addEventListener('click', clearCapture);
 
       window.addEventListener('resize', render);
       const darkMq = window.matchMedia('(prefers-color-scheme: dark)');

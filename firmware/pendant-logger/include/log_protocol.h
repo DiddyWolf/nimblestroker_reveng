@@ -20,6 +20,8 @@ enum LogRecordType : uint8_t {
     REC_ACT_TO_PEND = 0x02, // payload: raw 7-byte Nimble Actuator->Pendant packet
     REC_MARKER      = 0x03, // payload: marker_id(u16 LE), encoder_count(i32 LE), source(u8)
     REC_STATS       = 0x04, // payload: pend_hz(u16 LE), act_hz(u16 LE), queue_drops(u16 LE), pend_crc_err(u8)
+    REC_RAW_PEND    = 0x05, // payload: count(u8, 1..6), raw_bytes[0..5] evicted from Pendant->Actuator parser
+    REC_RAW_ACT     = 0x06, // payload: count(u8, 1..6), raw_bytes[0..5] evicted from Actuator->Pendant parser
 };
 
 enum MarkerSource : uint8_t {
@@ -76,4 +78,12 @@ inline void packStatsPayload(uint8_t out[7], uint16_t pendHz, uint16_t actHz, ui
     out[4] = static_cast<uint8_t>(queueDrops & 0xFF);
     out[5] = static_cast<uint8_t>((queueDrops >> 8) & 0xFF);
     out[6] = pendCrcErr;
+}
+
+inline void packRawChunkPayload(uint8_t out[7], const uint8_t *bytes, uint8_t len) {
+    if (len > 6) len = 6;
+    out[0] = len;
+    for (uint8_t i = 0; i < 6; ++i) {
+        out[1 + i] = (i < len) ? bytes[i] : 0;
+    }
 }

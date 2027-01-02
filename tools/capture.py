@@ -29,6 +29,8 @@ REC_PEND_TO_ACT = 0x01
 REC_ACT_TO_PEND = 0x02
 REC_MARKER = 0x03
 REC_STATS = 0x04
+REC_RAW_PEND = 0x05
+REC_RAW_ACT = 0x06
 
 MARKER_SOURCE_NAMES = {
     0x01: "button",
@@ -54,6 +56,14 @@ CSV_COLUMNS = [
     "force",
 ]
 
+UNPARSED_CSV_COLUMNS = [
+    "t_us",
+    "dir",
+    "seq",
+    "count",
+    "hex",
+]
+
 GUIDED_SWEEP_STEPS = [
     ("01_stopped_idle", "Stopped (dim LEDs): hold all 3 buttons ~1 s if running; record idle for 5 s"),
     ("02_start_and_baseline", "Hold all 3 buttons ~1 s to START (bright LEDs); set Speed ~50%, Stroke ~50%, Texture 0%, hold 5 s"),
@@ -61,16 +71,82 @@ GUIDED_SWEEP_STEPS = [
     ("04_air_out", "Hold Bottom button + Wheel button (Air Out) for ~2 s, then release"),
     ("05_pause", "Press and hold Wheel button (Pause) for ~3 s, then release"),
     ("06_speed_min", "Speed (Wheel alone) = MIN, Stroke ~50%, Texture 0%; hold 10 s"),
-    ("07_speed_50", "Speed (Wheel alone) = ~50%, Stroke ~50%, Texture 0%; hold 10 s"),
-    ("08_speed_max", "Speed (Wheel alone) = MAX, Stroke ~50%, Texture 0%; hold 10 s"),
-    ("09_stroke_min", "Speed ~50%, Stroke (Top+Bottom+Wheel) = MIN, Texture 0%; hold 5 s"),
-    ("10_stroke_max", "Speed ~50%, Stroke (Top+Bottom+Wheel) = MAX, Texture 0%; hold 10 s"),
-    ("11_texture_50_nature_high", "Speed ~50%, Stroke ~50%, Texture (Top+Wheel) = ~50%, Nature (Bottom+Wheel) = HIGH; hold 10 s"),
-    ("12_texture_100_nature_high", "Speed ~50%, Stroke ~50%, Texture (Top+Wheel) = 100%, Nature (Bottom+Wheel) = HIGH; hold 10 s"),
-    ("13_texture_50_nature_low_spd50", "Speed ~50%, Stroke ~50%, Texture ~50%, Nature = VERY LOW (interference beat test #1); hold 15 s"),
-    ("14_texture_50_nature_low_spd80", "Speed ~75-80%, Stroke ~50%, Texture ~50%, Nature = VERY LOW (beat test #2: absolute vs relative f); hold 15 s"),
-    ("15_stop_shutdown", "Hold all 3 buttons ~1 s to STOP; capture shutdown ramp for 5 s"),
+    ("07_speed_25", "Speed (Wheel alone) = ~25%, Stroke ~50%, Texture 0%; hold 10 s"),
+    ("08_speed_50", "Speed (Wheel alone) = ~50%, Stroke ~50%, Texture 0%; hold 10 s"),
+    ("09_speed_75", "Speed (Wheel alone) = ~75%, Stroke ~50%, Texture 0%; hold 10 s"),
+    ("10_speed_max", "Speed (Wheel alone) = MAX, Stroke ~50%, Texture 0%; hold 10 s"),
+    ("11_wheel_detent_steps", "From Speed ~50%, turn Wheel slowly 1 detent at a time (5 ticks up, 2 s pause each, then 5 down)"),
+    ("12_stroke_min", "Speed ~50%, Stroke (Top+Bottom+Wheel) = MIN, Texture 0%; hold 5 s"),
+    ("13_stroke_max", "Speed ~50%, Stroke (Top+Bottom+Wheel) = MAX, Texture 0%; hold 10 s"),
+    ("14_texture_50_nature_25", "Speed ~50%, Stroke ~50%, Texture (Top+Wheel) = ~50%, Nature (Bottom+Wheel) = ~25%; hold 10 s"),
+    ("15_texture_50_nature_50", "Speed ~50%, Stroke ~50%, Texture ~50%, Nature = ~50%; hold 10 s"),
+    ("16_texture_50_nature_75", "Speed ~50%, Stroke ~50%, Texture ~50%, Nature = ~75%; hold 10 s"),
+    ("17_texture_50_nature_high", "Speed ~50%, Stroke ~50%, Texture ~50%, Nature = HIGH; hold 10 s"),
+    ("18_texture_100_nature_high", "Speed ~50%, Stroke ~50%, Texture (Top+Wheel) = 100%, Nature = HIGH; hold 10 s"),
+    ("19_texture_50_nature_low_spd50", "Speed ~50%, Stroke ~50%, Texture ~50%, Nature = VERY LOW (interference beat test #1); hold 15 s"),
+    ("20_texture_50_nature_low_spd80", "Speed ~75-80%, Stroke ~50%, Texture ~50%, Nature = VERY LOW (beat test #2: absolute vs relative f); hold 15 s"),
+    ("21_closed_loop_load_test", "Hold Speed ~50%, Stroke ~50%, Texture 0%; gently restrict/load airflow for ~5 s then release"),
+    ("22_stop_shutdown", "Hold all 3 buttons ~1 s to STOP; capture shutdown ramp for 5 s"),
 ]
+
+CALIBRATION_SWEEP_STEPS = [
+    ("01_cal_power_on", "With unit unplugged from power and Connectivity Module on USB, hold all 3 pendant buttons, start recording, then plug unit into power (~15 s)"),
+    ("02_cal_post_idle", "Release all 3 buttons and record post-calibration idle for 5 s"),
+]
+
+
+class TimestampUnwrapper:
+    """Unwrap 32-bit ESP32 micros() timestamps into monotonic 64-bit microseconds."""
+
+    _MOD = 0x100000000
+    _HALF = 0x80000000
+
+    def __init__(self) -> None:
+        self.last_raw: Optional[int] = None
+        self.wrap_offset: int = 0
+
+    def unwrap(self, raw_u32: int) -> int:
+        raw = int(raw_u32) & 0xFFFFFFFF
+        if self.last_raw is not None:
+            if raw < self.last_raw and (self.last_raw - raw) > self._HALF:
+                self.wrap_offset += self._MOD
+            elif raw > self.last_raw and (raw - self.last_raw) > self._HALF:
+                # Out-of-order late frame from just before rollover; do not decrement wrap_offset.
+                return (self.wrap_offset - self._MOD) + raw
+        self.last_raw = raw
+        return self.wrap_offset + raw
+
+
+class GuidedSweepState:
+    """State machine for guided capture steps (driven by Enter or encoder button)."""
+
+    def __init__(self, steps: List[Tuple[str, str]]) -> None:
+        self.steps = steps
+        self.idx = 0
+        self.state = "WAIT_START" if steps else "DONE"  # WAIT_START | RECORDING | DONE
+
+    def current_prompt(self) -> str:
+        if not self.steps or self.idx >= len(self.steps):
+            return "Sweep complete! Press Ctrl+C to save."
+        name, desc = self.steps[self.idx]
+        return (
+            f"[Step {self.idx + 1}/{len(self.steps)}] {name}: {desc}\n"
+            "Adjust pendant now, then press Enter or Module Button to START recording..."
+        )
+
+    def advance(self) -> Tuple[Optional[str], str]:
+        if self.state == "WAIT_START" and self.idx < len(self.steps):
+            step_name, _ = self.steps[self.idx]
+            self.state = "RECORDING"
+            return step_name, f">>> RECORDING '{step_name}' — hold steady, then press Enter or Module Button to STOP..."
+        if self.state == "RECORDING":
+            self.idx += 1
+            if self.idx < len(self.steps):
+                self.state = "WAIT_START"
+                return "__transition__", self.current_prompt()
+            self.state = "DONE"
+            return "__transition__", "Sweep complete! Press Ctrl+C to save."
+        return None, ""
 
 
 @dataclass
@@ -129,6 +205,11 @@ def decode_stats_payload(payload: bytes) -> Dict[str, int]:
     }
 
 
+def decode_raw_chunk_payload(payload: bytes) -> bytes:
+    length = min(int(payload[0]), 6)
+    return bytes(payload[1 : 1 + length])
+
+
 def encode_log_frame(rec_type: int, seq: int, t_us: int, payload: bytes) -> bytes:
     """Encode a 16-byte binary LogFrame (used by tests and offline generators)."""
     if len(payload) != 7:
@@ -179,14 +260,25 @@ class LogFrameDecoder:
 
 
 def decode_bin_to_dir(bin_path: Path, out_dir: Path) -> Dict[str, int]:
-    """Decode an existing raw.bin file into packets.csv and markers.json."""
+    """Decode an existing raw.bin file into packets.csv, markers.json, and optional unparsed_bytes.csv."""
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_path = out_dir / "packets.csv"
     markers_path = out_dir / "markers.json"
+    unparsed_path = out_dir / "unparsed_bytes.csv"
 
     decoder = LogFrameDecoder()
+    unwrapper = TimestampUnwrapper()
     markers: List[Dict[str, object]] = []
-    counts = {"p2a": 0, "a2p": 0, "markers": 0, "stats": 0, "crc_errors": 0}
+    unparsed_rows: List[Dict[str, object]] = []
+    counts = {
+        "p2a": 0,
+        "a2p": 0,
+        "markers": 0,
+        "stats": 0,
+        "raw_pend_bytes": 0,
+        "raw_act_bytes": 0,
+        "crc_errors": 0,
+    }
 
     with bin_path.open("rb") as f_in, csv_path.open("w", newline="", encoding="utf-8") as f_csv:
         writer = csv.DictWriter(f_csv, fieldnames=CSV_COLUMNS)
@@ -196,10 +288,11 @@ def decode_bin_to_dir(bin_path: Path, out_dir: Path) -> Dict[str, int]:
             if not chunk:
                 break
             for frame in decoder.feed(chunk):
+                t_us = unwrapper.unwrap(frame.t_us)
                 if frame.rec_type in (REC_PEND_TO_ACT, REC_ACT_TO_PEND):
                     direction = "P2A" if frame.rec_type == REC_PEND_TO_ACT else "A2P"
                     row = {
-                        "t_us": frame.t_us,
+                        "t_us": t_us,
                         "dir": direction,
                         "seq": frame.seq,
                     }
@@ -210,7 +303,7 @@ def decode_bin_to_dir(bin_path: Path, out_dir: Path) -> Dict[str, int]:
                     marker_id, enc_count, source = decode_marker_payload(frame.payload)
                     markers.append(
                         {
-                            "t_us": frame.t_us,
+                            "t_us": t_us,
                             "marker_id": marker_id,
                             "encoder_count": enc_count,
                             "source": source,
@@ -220,9 +313,31 @@ def decode_bin_to_dir(bin_path: Path, out_dir: Path) -> Dict[str, int]:
                     counts["markers"] += 1
                 elif frame.rec_type == REC_STATS:
                     counts["stats"] += 1
+                elif frame.rec_type in (REC_RAW_PEND, REC_RAW_ACT):
+                    direction = "P2A" if frame.rec_type == REC_RAW_PEND else "A2P"
+                    raw_bytes = decode_raw_chunk_payload(frame.payload)
+                    if raw_bytes:
+                        unparsed_rows.append(
+                            {
+                                "t_us": t_us,
+                                "dir": direction,
+                                "seq": frame.seq,
+                                "count": len(raw_bytes),
+                                "hex": raw_bytes.hex().upper(),
+                            }
+                        )
+                        if direction == "P2A":
+                            counts["raw_pend_bytes"] += len(raw_bytes)
+                        else:
+                            counts["raw_act_bytes"] += len(raw_bytes)
 
     counts["crc_errors"] = decoder.crc_errors
     markers_path.write_text(json.dumps(markers, indent=2), encoding="utf-8")
+    if unparsed_rows:
+        with unparsed_path.open("w", newline="", encoding="utf-8") as f_raw_csv:
+            u_writer = csv.DictWriter(f_raw_csv, fieldnames=UNPARSED_CSV_COLUMNS)
+            u_writer.writeheader()
+            u_writer.writerows(unparsed_rows)
     return counts
 
 
@@ -247,6 +362,7 @@ def main() -> int:
     parser.add_argument("--baud", type=int, default=921600, help="USB serial baud rate (default: 921600).")
     parser.add_argument("--out", default=None, help="Output directory (default: captures/<timestamp>).")
     parser.add_argument("--guided", action="store_true", help="Show a step-by-step pendant sweep checklist.")
+    parser.add_argument("--calibration", action="store_true", help="Guided preset for the 3-button power-on calibration/self-test.")
     parser.add_argument("--decode", default=None, help="Decode an existing raw.bin file instead of capturing live.")
     args = parser.parse_args()
 
@@ -273,19 +389,34 @@ def main() -> int:
     raw_path = out_dir / "raw.bin"
     csv_path = out_dir / "packets.csv"
     markers_path = out_dir / "markers.json"
+    unparsed_path = out_dir / "unparsed_bytes.csv"
 
     print(f"Opening {port} @ {args.baud} baud -> {out_dir}")
     print("Controls: type a label + Enter to drop a named marker | press the module encoder button for a hardware marker | Ctrl+C to stop.")
 
-    guided_idx = 0
-    guided_state = "WAIT_START"  # "WAIT_START" | "RECORDING" | "DONE"
-    if args.guided:
-        name, desc = GUIDED_SWEEP_STEPS[0]
-        print("\n--- GUIDED SWEEP (Start/Stop per step; transitions trimmed automatically) ---")
-        print(f"[Step 1/{len(GUIDED_SWEEP_STEPS)}] {name}: {desc}")
-        print("Adjust pendant now, then press Enter to START recording...\n")
+    active_steps: Optional[List[Tuple[str, str]]] = None
+    if args.calibration:
+        active_steps = CALIBRATION_SWEEP_STEPS
+        mode_title = "CALIBRATION / SELF-TEST CAPTURE"
+    elif args.guided:
+        active_steps = GUIDED_SWEEP_STEPS
+        mode_title = "GUIDED SWEEP"
+    else:
+        mode_title = ""
 
-    ser = serial.Serial(port=port, baudrate=args.baud, timeout=0.05)
+    sweep: Optional[GuidedSweepState] = GuidedSweepState(active_steps) if active_steps else None
+    if sweep is not None:
+        print(f"\n--- {mode_title} (Start/Stop per step; Enter or Module Button advances) ---")
+        print(sweep.current_prompt() + "\n")
+
+    # Explicitly disable DTR/RTS before open() to avoid resetting the ESP32 mid-session.
+    ser = serial.Serial()
+    ser.port = port
+    ser.baudrate = args.baud
+    ser.timeout = 0.05
+    ser.dtr = False
+    ser.rts = False
+    ser.open()
     # Ensure binary streaming mode is active on the ESP32.
     ser.write(b"B")
 
@@ -293,10 +424,9 @@ def main() -> int:
     markers_lock = threading.Lock()
     pending_labels: List[str] = []
     stop_event = threading.Event()
-    last_t_us = 0
+    unparsed_rows: List[Dict[str, object]] = []
 
     def stdin_worker() -> None:
-        nonlocal guided_idx, guided_state
         while not stop_event.is_set():
             try:
                 line = sys.stdin.readline()
@@ -305,25 +435,20 @@ def main() -> int:
             if not line:
                 break
             label = line.strip()
-            if args.guided and not label:
-                if guided_state == "WAIT_START" and guided_idx < len(GUIDED_SWEEP_STEPS):
-                    step_name, _ = GUIDED_SWEEP_STEPS[guided_idx]
-                    label = step_name
-                    guided_state = "RECORDING"
-                    print(f"\n>>> RECORDING '{step_name}' — hold steady, then press Enter to STOP this step...")
-                elif guided_state == "RECORDING":
-                    label = "__transition__"
-                    guided_idx += 1
-                    if guided_idx < len(GUIDED_SWEEP_STEPS):
-                        guided_state = "WAIT_START"
-                        next_name, next_desc = GUIDED_SWEEP_STEPS[guided_idx]
-                        print(f"\n[Step {guided_idx + 1}/{len(GUIDED_SWEEP_STEPS)}] {next_name}: {next_desc}")
-                        print("Adjust pendant now, then press Enter to START recording...")
-                    else:
-                        guided_state = "DONE"
-                        print("\nGuided sweep complete! Press Ctrl+C to save.")
-                else:
+            if sweep is not None and not label:
+                with markers_lock:
+                    step_label, msg = sweep.advance()
+                    if step_label:
+                        pending_labels.append(step_label)
+                if msg:
+                    print(f"\n{msg}")
+                if not step_label:
                     continue
+                try:
+                    ser.write(b"M")
+                except Exception:
+                    pass
+                continue
             if label:
                 with markers_lock:
                     pending_labels.append(label)
@@ -336,8 +461,11 @@ def main() -> int:
     t_in.start()
 
     decoder = LogFrameDecoder()
+    unwrapper = TimestampUnwrapper()
     p2a_count = 0
     a2p_count = 0
+    raw_pend_bytes = 0
+    raw_act_bytes = 0
     last_p2a: Dict[str, object] = {}
     last_stats: Dict[str, int] = {}
     last_print = time.monotonic()
@@ -352,10 +480,10 @@ def main() -> int:
                 if data:
                     f_raw.write(data)
                     for frame in decoder.feed(data):
-                        last_t_us = frame.t_us
+                        t_us = unwrapper.unwrap(frame.t_us)
                         if frame.rec_type in (REC_PEND_TO_ACT, REC_ACT_TO_PEND):
                             direction = "P2A" if frame.rec_type == REC_PEND_TO_ACT else "A2P"
-                            row = {"t_us": frame.t_us, "dir": direction, "seq": frame.seq}
+                            row = {"t_us": t_us, "dir": direction, "seq": frame.seq}
                             decoded = decode_nimble_payload(frame.payload, direction)
                             row.update(decoded)
                             writer.writerow(row)
@@ -366,22 +494,45 @@ def main() -> int:
                                 a2p_count += 1
                         elif frame.rec_type == REC_MARKER:
                             marker_id, enc_count, source = decode_marker_payload(frame.payload)
+                            msg = ""
                             with markers_lock:
                                 if source == "usb" and pending_labels:
                                     label = pending_labels.pop(0)
+                                elif source == "button" and sweep is not None:
+                                    step_label, msg = sweep.advance()
+                                    label = step_label or f"hw_marker_{marker_id}"
                                 else:
                                     label = f"hw_marker_{marker_id}"
                                 entry = {
-                                    "t_us": frame.t_us,
+                                    "t_us": t_us,
                                     "marker_id": marker_id,
                                     "encoder_count": enc_count,
                                     "source": source,
                                     "label": label,
                                 }
                                 markers.append(entry)
-                            print(f"\n[MARKER #{marker_id} ({source}) @ {frame.t_us/1e6:.3f}s] {label}")
+                            print(f"\n[MARKER #{marker_id} ({source}) @ {t_us/1e6:.3f}s] {label}")
+                            if msg:
+                                print(msg)
                         elif frame.rec_type == REC_STATS:
                             last_stats = decode_stats_payload(frame.payload)
+                        elif frame.rec_type in (REC_RAW_PEND, REC_RAW_ACT):
+                            direction = "P2A" if frame.rec_type == REC_RAW_PEND else "A2P"
+                            raw_bytes = decode_raw_chunk_payload(frame.payload)
+                            if raw_bytes:
+                                unparsed_rows.append(
+                                    {
+                                        "t_us": t_us,
+                                        "dir": direction,
+                                        "seq": frame.seq,
+                                        "count": len(raw_bytes),
+                                        "hex": raw_bytes.hex().upper(),
+                                    }
+                                )
+                                if direction == "P2A":
+                                    raw_pend_bytes += len(raw_bytes)
+                                else:
+                                    raw_act_bytes += len(raw_bytes)
 
                 now = time.monotonic()
                 if now - last_print >= 1.0:
@@ -394,7 +545,8 @@ def main() -> int:
                     drp = last_stats.get("queue_drops", 0)
                     print(
                         f"\rP2A:{p2a_count} ({phz} Hz)  A2P:{a2p_count} ({ahz} Hz)  "
-                        f"pos:{pos}  frc:{frc}  st:{st}  drops:{drp}  crc_err:{decoder.crc_errors}   ",
+                        f"pos:{pos}  frc:{frc}  st:{st}  drops:{drp}  crc_err:{decoder.crc_errors}  "
+                        f"raw:{raw_pend_bytes + raw_act_bytes}B   ",
                         end="",
                         flush=True,
                     )
@@ -404,8 +556,19 @@ def main() -> int:
         stop_event.set()
         ser.close()
         markers_path.write_text(json.dumps(markers, indent=2), encoding="utf-8")
-        print(f"Saved:\n  {raw_path}\n  {csv_path}\n  {markers_path}")
-        print(f"Totals: P2A={p2a_count}, A2P={a2p_count}, markers={len(markers)}, usb_crc_errors={decoder.crc_errors}")
+        if unparsed_rows:
+            with unparsed_path.open("w", newline="", encoding="utf-8") as f_raw_csv:
+                u_writer = csv.DictWriter(f_raw_csv, fieldnames=UNPARSED_CSV_COLUMNS)
+                u_writer.writeheader()
+                u_writer.writerows(unparsed_rows)
+        saved_msg = f"Saved:\n  {raw_path}\n  {csv_path}\n  {markers_path}"
+        if unparsed_rows:
+            saved_msg += f"\n  {unparsed_path}"
+        print(saved_msg)
+        print(
+            f"Totals: P2A={p2a_count}, A2P={a2p_count}, markers={len(markers)}, "
+            f"raw_bytes={raw_pend_bytes + raw_act_bytes}, usb_crc_errors={decoder.crc_errors}"
+        )
 
     return 0
 

@@ -86,10 +86,18 @@ public:
     explicit NimbleStreamParser(uint8_t expectedNodeType)
         : expectedNode_(expectedNodeType) {}
 
-    bool feed(uint8_t byte, NimblePacket &out) {
+    bool feed(uint8_t byte, NimblePacket &out,
+              uint8_t *evictedByte = nullptr, bool *hadEvicted = nullptr) {
+        if (hadEvicted) {
+            *hadEvicted = false;
+        }
         if (filled_ < NIMBLE_PACKET_LEN) {
             window_[filled_++] = byte;
         } else {
+            if (evictedByte && hadEvicted) {
+                *evictedByte = window_[0];
+                *hadEvicted = true;
+            }
             memmove(window_, window_ + 1, NIMBLE_PACKET_LEN - 1);
             window_[NIMBLE_PACKET_LEN - 1] = byte;
         }
